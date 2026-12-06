@@ -1,0 +1,144 @@
+package config
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+func envMap(m map[string]string) func(string) (string, bool) {
+	return func(k string) (string, bool) {
+		v, ok := m[k]
+		return v, ok
+	}
+}
+
+func writeFile(t *testing.T, content string) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "config.toml")
+	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+func TestLoadFile(t *testing.T) {
+	path := writeFile(t, `
+[server]
+transport = "http"
+listen = "127.0.0.1:9000"
+auth_token = "secret"
+
+[radarr]
+url = "http://radarr:7878/"
+api_key = "key"
+read_only = true
+timeout = "10s"
+`)
+	cfg, err := Load(path, true, envMap(nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Server.Listen != "127.0.0.1:9000" || cfg.Server.AuthToken != "secret" {
+		t.Errorf("server = %+v", cfg.Server)
+	}
+	r := cfg.Radarr
+	if r.URL != "http://radarr:7878" || r.APIKey != "key" || !r.ReadOnly || r.Timeout != 10*time.Second {
+		t.Errorf("radarr = %+v", r)
+	}
+	if cfg.Server.LogLevel != "info" {
+		t.Errorf("log level default = %q", cfg.Server.LogLevel)
+	}
+}
+
+func TestLoadEnvOnly(t *testing.T) {
+	cfg, err := Load(filepath.Join(t.TempDir(), "missing.toml"), false, envMap(map[string]string{
+		"ARR4AGENTS_SERVER_AUTH_TOKEN": "tok",
+		"ARR4AGENTS_RADARR_URL":        "https://radarr.example.com",
+		"ARR4AGENTS_RADARR_API_KEY":    "key",
+		"ARR4AGENTS_RADARR_READ_ONLY":  "true",
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Server.Transport != TransportHTTP || cfg.Server.Listen != "0.0.0.0:8080" {
+		t.Errorf("defaults not applied: %+v", cfg.Server)
+	}
+	if cfg.Radarr == nil || !cfg.Radarr.ReadOnly || cfg.Radarr.Timeout != defaultTimeout {
+		t.Errorf("radarr = %+v", cfg.Radarr)
+	}
+}
+
+func TestEnvOverridesFile(t *testing.T) {
+	path := writeFile(t, `
+[server]
+transport = "stdio"
+[radarr]
+url = "http://radarr:7878"
+api_key = "from-file"
+`)
+	cfg, err := Load(path, true, envMap(map[string]string{"ARR4AGENTS_RADARR_API_KEY": "from-env"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Radarr.APIKey != "from-env" {
+		t.Errorf("api key = %q", cfg.Radarr.APIKey)
+	}
+}
+
+func TestLoadErrors(t *testing.T) {
+	tests := []struct {
+		name, file string
+		env        map[string]string
+		want       []string
+	}{
+		{
+			name: "unknown key",
+			file: "[radarr]\nurl = \"http://r\"\napi-key = \"x\"\n",
+			want: []string{"unknown keys: radarr.api-key"},
+		},
+		{
+			name: "missing token and key",
+			file: "[radarr]\nurl = \"http://r\"\n",
+			want: []string{"auth_token is required", "radarr: api_key is required"},
+		},
+		{
+			name: "no services",
+			file: "[server]\ntransport = \"stdio\"\n",
+			want: []string{"no services configured"},
+		},
+		{
+			name: "bad url and transport",
+			file: "[server]\ntransport = \"sse\"\n[radarr]\nurl = \"radarr:7878\"\napi_key = \"k\"\n",
+			want: []string{"server.transport must be", "url must be an http(s) URL"},
+		},
+		{
+			name: "bad env bool",
+			file: "[server]\ntransport = \"stdio\"\n",
+			env:  map[string]string{"ARR4AGENTS_RADARR_READ_ONLY": "maybe"},
+			want: []string{"READ_ONLY: \"maybe\" is not a boolean"},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := Load(writeFile(t, tt.file), true, envMap(tt.env))
+			if err == nil {
+				t.Fatal("expected error")
+			}
+			for _, w := range tt.want {
+				if !strings.Contains(err.Error(), w) {
+					t.Errorf("error %q does not contain %q", err, w)
+				}
+			}
+		})
+	}
+}
+
+func TestRequiredFileMissing(t *testing.T) {
+	_, err := Load(filepath.Join(t.TempDir(), "missing.toml"), true, envMap(nil))
+	if err == nil || !strings.Contains(err.Error(), "missing.toml") {
+		t.Fatalf("err = %v", err)
+	}
+}

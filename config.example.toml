@@ -1,0 +1,29 @@
+# arr4agents configuration.
+#
+# Every value can also be set with an environment variable named
+# ARR4AGENTS_<SECTION>_<KEY>, e.g. ARR4AGENTS_RADARR_API_KEY. Environment
+# variables override this file. A service is enabled when its section exists
+# or any of its variables is set.
+
+[server]
+# "http" serves Streamable HTTP at http://<listen>/mcp.
+# "stdio" talks over stdin/stdout, for agents that start the binary.
+transport = "http"
+listen = "0.0.0.0:8080"
+
+# Required for http. Clients must send "Authorization: Bearer <auth_token>".
+# Generate one with: openssl rand -hex 32
+auth_token = "change-me"
+
+# debug, info, warn or error.
+log_level = "info"
+
+[radarr]
+# Radarr URL, including the URL base if you set one (e.g. http://host:7878/radarr).
+url = "http://radarr:7878"
+# Settings > General > Security > API Key.
+api_key = "your-radarr-api-key"
+# true disables actions that change Radarr (add, remove, search, monitor).
+read_only = false
+# Timeout of each request to Radarr.
+timeout = "30s"
