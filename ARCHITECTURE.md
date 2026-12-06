@@ -253,7 +253,7 @@ Nothing else. Logging uses `log/slog`, HTTP uses `net/http`, and tests use `http
 - CI (`.github/workflows/ci.yml`) runs on every push to `main` and on pull requests: vet, tests with the race detector, golangci-lint, `goreleaser check`, and a multi-arch image build without pushing.
 - Releases (`.github/workflows/release.yml`) run only when a `v*` tag is pushed:
   - GoReleaser builds binaries for linux, macOS and Windows on amd64 and arm64, and publishes them in a GitHub release. The checksums file is signed with cosign (keyless, GitHub OIDC), which covers every archive.
-  - The image is built for linux/amd64 and linux/arm64 (common NAS CPUs), pushed to `ghcr.io/angelmmiguel/arr4agents` with provenance and SBOM attestations, and signed by digest with cosign.
+  - The image is built for linux/amd64 and linux/arm64 (common NAS CPUs), pushed to `ghcr.io/angelmmiguel/arr4agents` with an SBOM and a GitHub build provenance attestation, and signed by digest with cosign. BuildKit provenance and build records are disabled: they embed the GitHub event payload (commit authors and emails).
 - Actions are pinned to commit SHAs.
 
 ## Testing

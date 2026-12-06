@@ -163,6 +163,12 @@ cosign verify ghcr.io/angelmmiguel/arr4agents:<version> \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
+The image also has a build provenance attestation, which you can check with the GitHub CLI:
+
+```sh
+gh attestation verify oci://ghcr.io/angelmmiguel/arr4agents:<version> --repo Angelmmiguel/arr4agents
+```
+
 To verify a binary, download `checksums.txt` and `checksums.txt.sigstore.json` from the release:
 
 ```sh
