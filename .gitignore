@@ -32,3 +32,12 @@ go.work.sum
 # Editor/IDE
 # .idea/
 # .vscode/
+.env.local
+
+# Project-local Go cache (see flake.nix)
+.go/
+
+# Nix
+result
+result-*
+.direnv/
