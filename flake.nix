@@ -24,6 +24,7 @@
 
         # Release: sign binaries and container images
         cosign
+        goreleaser
 
         # Misc
         curl             # poke the *arr APIs and the MCP endpoint by hand
