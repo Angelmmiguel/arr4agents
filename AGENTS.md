@@ -6,7 +6,7 @@ arr4agents is a native Go MCP server that exposes tools for managing the service
 
 The project is meant to be self-hosted on systems like Synology, Unraid, etc. The tool must be self-contained, minimal, and easy to run and integrate.
 
-It uses Go for that purpose, giving a single static binary configured by a single TOML file. The container is minimal, while balancing usability by including tools like vim and bash.
+It uses Go for that purpose, giving a single static binary configured by a single TOML file. The container is minimal, while balancing usability by including tools like bash and a text editor (nano, plus BusyBox vi).
 
 - Prefer the standard library. Add a dependency only when it clearly pays for itself (e.g. the MCP SDK, a TOML parser).
 - Built for agents: a fixed set of 3 MCP tools (`help`, `query`, `do`) with step-by-step discovery, instead of one tool per action. Responses are compact and relevant, not raw dumps of the upstream APIs.
@@ -21,7 +21,7 @@ First version:
 
 ## Development
 
-The dev environment is a Nix flake: run `nix develop` to get Go, gopls, golangci-lint, delve, cosign, curl, jq and the docker client. The shell keeps the Go module and build caches in `.go/` (gitignored), sets `CGO_ENABLED=0` so the binary stays static, and loads `.env` / `.env.local` (gitignored) for local service URLs and API keys.
+The dev environment is a Nix flake: run `nix develop` to get Go, gopls, golangci-lint, delve, cosign, goreleaser, curl, jq and the docker client. The shell keeps the Go module and build caches in `.go/` (gitignored), sets `CGO_ENABLED=0` so the binary stays static, and loads `.env` / `.env.local` (gitignored) for local service URLs and API keys.
 
 Flakes only see files tracked by git. Use `nix develop path:.` while `flake.nix` is untracked.
 
@@ -43,7 +43,7 @@ The design (tools, action registry, guides, configuration, transports) is descri
 - `internal/<service>/`: one package per service (`radarr`, `sonarr`, `seerr`, `prowlarr`) with its API client, result projections and actions.
 - `guides/`: Markdown guides embedded in the binary, per service plus `common/`.
 - `config.example.toml`: documented example configuration.
-- `Dockerfile`: minimal image with bash and vim, running as a non-root user.
+- `Dockerfile`: minimal Alpine image with bash and nano, running as a non-root user.
 
 ### Git
 
@@ -51,6 +51,10 @@ The design (tools, action registry, guides, configuration, transports) is descri
 - Commit messages keep the `Co-Authored-By` trailer for the agent that made the change.
 - Do not add any attribution to pull requests or issues: no `Co-Authored-By` lines, no "Generated with" footers, no mentions of AI tools.
 - Do not commit or push unless explicitly asked.
+
+### Release
+
+Releases are automatic: pushing a `v*` tag runs `.github/workflows/release.yml`, which publishes signed binaries and the container image. Never create or push tags unless explicitly asked. Check the release config locally with `goreleaser check` and `goreleaser release --snapshot --clean --skip=sign`.
 
 ### Security
 

@@ -118,12 +118,14 @@ Supported tags: `json` (name), `required`, `default`, `enum` (comma-separated al
 
 Arguments use names that are meaningful to the agent (e.g. quality profile *name*, not its numeric id). The service package resolves names to ids.
 
-A service package exposes its actions:
+A service package builds its `registry.Service` from its configuration:
 
 ```go
 // package radarr
-func Actions(c *Client) []registry.Action
+func NewService(cfg *config.Service, userAgent string) *registry.Service
 ```
+
+Action handlers can return a `*registry.ArgsError` for checks the tags cannot express (e.g. "pass either id or tmdb_id"), so the agent also gets the usage.
 
 ## Validation and errors
 
@@ -137,11 +139,10 @@ Errors are written so the agent can fix the call without another `help` call. Th
 
 ```
 error: radarr add: missing required arg "tmdb_id"
-usage: do radarr add {"tmdb_id": int, "quality_profile"?: string, "root_folder"?: string, "search"?: bool}
-hint: get tmdb_id from `query radarr lookup {"term": "..."}`
+usage: do radarr add {"tmdb_id": int, "quality_profile"?: string, "root_folder"?: string, ...}
 ```
 
-Unknown names get suggestions (`unknown action "serch", did you mean "search"?`), and a wrong tool gets redirected (`"add" changes data, use the do tool`).
+Unknown names get suggestions and the list of valid ones (`unknown action "lokup" for radarr, did you mean "lookup"? query actions: status, lookup, ...`), and a wrong tool gets redirected (`radarr "add" must be called with the do tool, not query`). Errors from the service explain the next step when possible, e.g. `unknown quality_profile "4K". Available: Any, HD-1080p`.
 
 Upstream errors (HTTP status, *arr validation messages) are passed through in a short form, never with the API key or full request headers.
 
@@ -157,11 +158,11 @@ The upstream APIs return large objects (a single Radarr movie is several KB). Ev
 
 ## Services
 
-Initial catalog. Names are a proposal, to be refined during implementation.
+Radarr is implemented. The other services are planned, and their action names are a proposal.
 
 | Service | `query` | `do` |
 |---------|---------|------|
-| Radarr | `status`, `lookup`, `library`, `movie`, `queue`, `calendar`, `options` | `add`, `remove`, `search` |
+| Radarr | `status`, `lookup`, `library`, `movie`, `queue`, `calendar`, `options` | `add`, `remove`, `search`, `monitor` |
 | Sonarr | `status`, `lookup`, `library`, `series`, `episodes`, `queue`, `calendar`, `options` | `add`, `remove`, `search`, `monitor` |
 | Seerr | `status`, `search`, `requests`, `request` | `request`, `approve`, `decline` |
 | Prowlarr | `status`, `indexers`, `search` | none at first |
@@ -174,18 +175,20 @@ Upstream APIs: Radarr and Sonarr `/api/v3`, Prowlarr `/api/v1`, Seerr `/api/v1`.
 
 ## Configuration
 
-A single TOML file, path given with `--config` (default `./config.toml`, or `/config/config.toml` in the container). Only configured services are enabled.
+A single TOML file, path given with `--config` or `ARR4AGENTS_CONFIG` (default `./config.toml`, `/config/config.toml` in the container). The file is optional unless passed with `--config`, so a container can be configured with environment variables only. Unknown keys are rejected, to catch typos. Only configured services are enabled. `--transport` overrides `server.transport`, e.g. to run the same config over stdio.
 
 ```toml
 [server]
 transport = "http"           # "http" or "stdio"
 listen = "0.0.0.0:8080"
 auth_token = "change-me"     # required for http. Clients send "Authorization: Bearer <token>"
+log_level = "info"
 
 [radarr]
-url = "http://radarr:7878"
+url = "http://radarr:7878"   # http or https, may include a URL base
 api_key = "..."
 read_only = false
+timeout = "30s"
 
 [sonarr]
 url = "http://sonarr:8989"
@@ -210,7 +213,7 @@ At startup the server checks each service with its status endpoint and logs a wa
 ## Transports
 
 - **stdio**: for local agents that spawn the binary.
-- **Streamable HTTP**: for the container, on `/mcp`. Requires the bearer token from `server.auth_token`, compared in constant time. Also checks the `Origin` header when present, to prevent DNS rebinding from a browser.
+- **Streamable HTTP**: for the container, on `/mcp`, in stateless mode (no sessions kept in memory). Requires the bearer token from `server.auth_token`, compared in constant time. Cross-origin browser requests are rejected (`http.CrossOriginProtection`), and the SDK's DNS rebinding protection for localhost stays enabled. `/healthz` is unauthenticated, for container health checks. The server speaks plain HTTP: put a reverse proxy in front for TLS when exposing it beyond the local network.
 
 ## Upstream HTTP client
 
@@ -223,7 +226,7 @@ One shared client in `internal/arr`, used by all services:
 ## Package layout
 
 ```
-cmd/arr4agents/           entry point: flags, config, transport
+cmd/arr4agents/       entry point: flags, config, transport
 internal/config/      TOML loading, env overrides, validation
 internal/registry/    Action type, args reflection (help text + validation), dispatch
 internal/server/      MCP server, the help/query/do tools, instructions, HTTP auth
@@ -240,19 +243,22 @@ Dockerfile
 ## Dependencies
 
 - `github.com/modelcontextprotocol/go-sdk`: official MCP SDK (stdio and Streamable HTTP).
-- A TOML parser: `github.com/BurntSushi/toml` or `github.com/pelletier/go-toml/v2`.
+- `github.com/BurntSushi/toml`: TOML parser.
 
 Nothing else. Logging uses `log/slog`, HTTP uses `net/http`, and tests use `httptest`.
 
 ## Container and release
 
-- Multi-stage build. The final image is Alpine with `bash`, `vim` and `ca-certificates`, running as a non-root user, with `/config` as a volume.
-- GitHub Actions build binaries for linux/amd64 and linux/arm64 (common NAS CPUs), plus a multi-arch image.
-- Binaries and images are signed with cosign (keyless, GitHub OIDC).
+- Multi-stage build. The final image is Alpine with `bash`, `nano` (BusyBox `vi` is also available), `ca-certificates` and `tzdata`, running as a non-root user (uid 1000, overridable with `--user`), with `/config` as a volume and a `/healthz` healthcheck.
+- CI (`.github/workflows/ci.yml`) runs on every push to `main` and on pull requests: vet, tests with the race detector, golangci-lint, `goreleaser check`, and a multi-arch image build without pushing.
+- Releases (`.github/workflows/release.yml`) run only when a `v*` tag is pushed:
+  - GoReleaser builds binaries for linux, macOS and Windows on amd64 and arm64, and publishes them in a GitHub release. The checksums file is signed with cosign (keyless, GitHub OIDC), which covers every archive.
+  - The image is built for linux/amd64 and linux/arm64 (common NAS CPUs), pushed to `ghcr.io/angelmmiguel/arr4agents` with provenance and SBOM attestations, and signed by digest with cosign.
+- Actions are pinned to commit SHAs.
 
 ## Testing
 
 - `registry`: args reflection, validation and error messages.
-- Each service: actions tested against an `httptest` server that returns recorded *arr responses (fixtures in `testdata/`), checking projections and the requests sent.
+- Each service: actions tested against an `httptest` server with canned *arr responses, checking projections and the requests sent. Field names follow the service's published OpenAPI spec.
 - `server`: end-to-end over an in-memory MCP transport: `help` output, routing between `query` and `do`, `read_only` handling.
 
