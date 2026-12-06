@@ -69,6 +69,8 @@ jobs:
           # (commit authors and emails) and are published with the run.
           DOCKER_BUILD_SUMMARY: "false"
           DOCKER_BUILD_RECORD_UPLOAD: "false"
+          # Buildx also adds provenance to the metadata printed in the log.
+          BUILDX_METADATA_PROVENANCE: disabled
         with:
           context: .
           platforms: linux/amd64,linux/arm64
