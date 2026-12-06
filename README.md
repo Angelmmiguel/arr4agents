@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/logo.webp" alt="arr4agents logo: a robot wearing a pirate hat" width="200">
+</p>
+
 # arr4agents
 
 The *arr stack for agents: an MCP server to manage your self-hosted media stack from your AI agents.
@@ -59,6 +63,12 @@ services:
 ```
 
 The image runs as uid 1000. Use `--user` (or `user:` in Compose) to match the owner of your config folder, e.g. `--user 99:100` on Unraid. It includes `bash` and `nano`, so you can open a shell in the container to check or edit the config.
+
+### Unraid
+
+A Community Applications template is in [`unraid/arr4agents.xml`](unraid/arr4agents.xml). Until it is published, add it manually: in the Docker tab, under **Template repositories**, add `https://github.com/Angelmmiguel/arr4agents`, then **Add Container** and choose `arr4agents`.
+
+Fill in the auth token and your Radarr URL and API key. The rest is optional.
 
 ### Binary
 
