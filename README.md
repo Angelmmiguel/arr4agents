@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/logo.webp" alt="arr4agents logo: a robot wearing a pirate hat" width="200">
+  <img src="assets/logo.webp" alt="arr4agents logo: a robot wearing a pirate hat" width="140">
 </p>
 
 # arr4agents
