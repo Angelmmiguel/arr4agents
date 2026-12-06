@@ -93,7 +93,12 @@ func LoadFromOS(path string, required bool) (*Config, error) {
 }
 
 func (c *Config) applyEnv(lookupEnv func(string) (string, bool)) error {
-	env := func(key string) (string, bool) { return lookupEnv(EnvPrefix + key) }
+	// Empty variables count as unset: container UIs like Unraid's pass
+	// every variable of a template, even the ones left empty.
+	env := func(key string) (string, bool) {
+		v, ok := lookupEnv(EnvPrefix + key)
+		return v, ok && v != ""
+	}
 
 	for key, dst := range map[string]*string{
 		"SERVER_TRANSPORT":  &c.Server.Transport,

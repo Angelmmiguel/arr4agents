@@ -88,6 +88,37 @@ api_key = "from-file"
 	}
 }
 
+func TestEmptyEnvIsUnset(t *testing.T) {
+	path := writeFile(t, `
+[server]
+auth_token = "from-file"
+[radarr]
+url = "http://radarr:7878"
+api_key = "key"
+`)
+	cfg, err := Load(path, true, envMap(map[string]string{
+		"ARR4AGENTS_SERVER_AUTH_TOKEN": "",
+		"ARR4AGENTS_RADARR_URL":        "",
+		"ARR4AGENTS_RADARR_READ_ONLY":  "",
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Server.AuthToken != "from-file" || cfg.Radarr.URL != "http://radarr:7878" {
+		t.Errorf("empty env overrode the file: %+v %+v", cfg.Server, cfg.Radarr)
+	}
+
+	// A service whose variables are all empty is not enabled.
+	_, err = Load("", false, envMap(map[string]string{
+		"ARR4AGENTS_SERVER_TRANSPORT": "stdio",
+		"ARR4AGENTS_RADARR_URL":       "",
+		"ARR4AGENTS_RADARR_API_KEY":   "",
+	}))
+	if err == nil || !strings.Contains(err.Error(), "no services configured") {
+		t.Errorf("err = %v", err)
+	}
+}
+
 func TestLoadErrors(t *testing.T) {
 	tests := []struct {
 		name, file string
