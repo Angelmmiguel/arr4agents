@@ -62,7 +62,7 @@ func New(reg *registry.Registry, gs []guides.Guide, version string, logger *slog
 	mcp.AddTool(s.mcp, &mcp.Tool{
 		Name: "query",
 		Description: "Run a read-only action on a service: search, list, inspect. Never changes anything. " + services +
-			` Get the actions and their args with help first. Example: {"service": "radarr", "action": "lookup", "args": {"term": "dune"}}`,
+			` Get the actions and their args with help first. Example: {"service": "radarr", "action": "lookup", "args": {"term": "nosferatu"}}`,
 		Annotations: &mcp.ToolAnnotations{Title: "Query", ReadOnlyHint: true, OpenWorldHint: ptr(true)},
 	}, s.call(registry.Read))
 
@@ -70,7 +70,7 @@ func New(reg *registry.Registry, gs []guides.Guide, version string, logger *slog
 		mcp.AddTool(s.mcp, &mcp.Tool{
 			Name: "do",
 			Description: "Run an action that changes a service: add, remove, search for downloads, etc. " + services +
-				` Get the actions and their args with help first. Example: {"service": "radarr", "action": "add", "args": {"tmdb_id": 438631}}`,
+				` Get the actions and their args with help first. Example: {"service": "radarr", "action": "add", "args": {"tmdb_id": 653}}`,
 			Annotations: &mcp.ToolAnnotations{Title: "Do", DestructiveHint: ptr(true), OpenWorldHint: ptr(true)},
 		}, s.call(registry.Write))
 	}

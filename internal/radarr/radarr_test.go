@@ -22,11 +22,11 @@ type fakeRadarr struct {
 }
 
 const moviesJSON = `[
-  {"id": 1, "title": "Dune", "sortTitle": "dune", "year": 2021, "tmdbId": 438631, "monitored": true, "hasFile": true, "isAvailable": true,
+  {"id": 1, "title": "Nosferatu", "sortTitle": "nosferatu", "year": 1922, "tmdbId": 653, "monitored": true, "hasFile": true, "isAvailable": true,
    "sizeOnDisk": 5368709120, "added": "2024-01-01T00:00:00Z", "qualityProfileId": 4, "tags": [2],
-   "movieFile": {"relativePath": "Dune (2021).mkv", "size": 5368709120, "quality": {"quality": {"name": "Bluray-1080p"}}}},
-  {"id": 2, "title": "Dune: Part Two", "sortTitle": "dune part two", "year": 2024, "tmdbId": 693134, "monitored": true, "hasFile": false, "isAvailable": true, "added": "2024-05-01T00:00:00Z"},
-  {"id": 3, "title": "Arrival", "sortTitle": "arrival", "year": 2016, "tmdbId": 329865, "monitored": false, "hasFile": false, "isAvailable": true, "added": "2023-01-01T00:00:00Z"},
+   "movieFile": {"relativePath": "Nosferatu (1922).mkv", "size": 5368709120, "quality": {"quality": {"name": "Bluray-1080p"}}}},
+  {"id": 2, "title": "The Lost World", "sortTitle": "lost world", "year": 1925, "tmdbId": 2, "monitored": true, "hasFile": false, "isAvailable": true, "added": "2024-05-01T00:00:00Z"},
+  {"id": 3, "title": "The Cabinet of Dr. Caligari", "sortTitle": "cabinet of dr caligari", "year": 1920, "tmdbId": 3, "monitored": false, "hasFile": false, "isAvailable": true, "added": "2023-01-01T00:00:00Z"},
   {"id": 4, "title": "Future Film", "sortTitle": "future film", "year": 2027, "tmdbId": 1, "monitored": true, "isAvailable": false, "statistics": {"movieFileCount": 0}}
 ]`
 
@@ -55,33 +55,33 @@ func (f *fakeRadarr) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case path == "/health":
 		write(`[{"type": "warning", "source": "IndexerCheck", "message": "No indexers available"}]`)
 	case path == "/movie/lookup":
-		write(`[{"title": "Dune", "year": 2021, "tmdbId": 438631, "id": 1, "genres": ["a","b","c","d"]},
-		        {"title": "Dune", "year": 1984, "tmdbId": 841, "overview": "` + strings.Repeat("x", 300) + `"}]`)
+		write(`[{"title": "Nosferatu", "year": 1922, "tmdbId": 653, "id": 1, "genres": ["a","b","c","d"]},
+		        {"title": "A Trip to the Moon", "year": 1902, "tmdbId": 775, "overview": "` + strings.Repeat("x", 300) + `"}]`)
 	case path == "/movie/lookup/tmdb":
 		if r.URL.Query().Get("tmdbId") == "999" {
 			w.WriteHeader(http.StatusNotFound)
 			write(`{"message": "NotFound"}`)
 			return
 		}
-		write(`{"title": "Dune", "year": 1984, "tmdbId": 841, "images": []}`)
+		write(`{"title": "A Trip to the Moon", "year": 1902, "tmdbId": 775, "images": []}`)
 	case path == "/movie" && r.Method == http.MethodGet:
 		switch r.URL.Query().Get("tmdbId") {
 		case "":
 			write(moviesJSON)
-		case "438631":
-			write(`[{"id": 1, "title": "Dune", "year": 2021, "tmdbId": 438631}]`)
+		case "653":
+			write(`[{"id": 1, "title": "Nosferatu", "year": 1922, "tmdbId": 653}]`)
 		default:
 			write(`[]`)
 		}
 	case path == "/movie" && r.Method == http.MethodPost:
-		write(`{"id": 10, "title": "Dune", "year": 1984, "tmdbId": 841, "monitored": true, "path": "/movies/Dune (1984)"}`)
+		write(`{"id": 10, "title": "A Trip to the Moon", "year": 1902, "tmdbId": 775, "monitored": true, "path": "/movies/A Trip to the Moon (1902)"}`)
 	case path == "/movie/1" && r.Method == http.MethodGet:
 		var movies []map[string]any
 		_ = json.Unmarshal([]byte(moviesJSON), &movies)
 		b, _ := json.Marshal(movies[0])
 		_, _ = w.Write(b)
 	case path == "/movie/1" && r.Method == http.MethodPut:
-		write(`{"id": 1, "title": "Dune", "year": 2021, "tmdbId": 438631, "monitored": false, "hasFile": true}`)
+		write(`{"id": 1, "title": "Nosferatu", "year": 1922, "tmdbId": 653, "monitored": false, "hasFile": true}`)
 	case path == "/movie/1" && r.Method == http.MethodDelete:
 	case strings.HasPrefix(path, "/movie/"):
 		w.WriteHeader(http.StatusNotFound)
@@ -93,7 +93,7 @@ func (f *fakeRadarr) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case path == "/tag":
 		write(`[{"id": 2, "label": "kids"}]`)
 	case path == "/queue":
-		write(`{"totalRecords": 1, "records": [{"movieId": 1, "movie": {"title": "Dune", "year": 2021}, "title": "Dune.2021.1080p",
+		write(`{"totalRecords": 1, "records": [{"movieId": 1, "movie": {"title": "Nosferatu", "year": 1922}, "title": "Nosferatu.1922.1080p",
 		  "status": "downloading", "trackedDownloadStatus": "warning", "trackedDownloadState": "downloading",
 		  "size": 1000, "sizeleft": 250, "timeleft": "00:10:00", "quality": {"quality": {"name": "Bluray-1080p"}},
 		  "statusMessages": [{"title": "x", "messages": ["Slow download"]}]}]}`)
@@ -154,7 +154,7 @@ func TestStatus(t *testing.T) {
 
 func TestLookup(t *testing.T) {
 	reg, fake := setup(t)
-	res := call(t, reg, registry.Read, "lookup", `{"term": "dune"}`)
+	res := call(t, reg, registry.Read, "lookup", `{"term": "nosferatu"}`)
 	items := res["items"].([]any)
 	first, second := items[0].(map[string]any), items[1].(map[string]any)
 	if first["in_library"] != true || first["id"] != float64(1) || len(first["genres"].([]any)) != 3 {
@@ -163,7 +163,7 @@ func TestLookup(t *testing.T) {
 	if second["in_library"] != false || len([]rune(second["overview"].(string))) != 161 {
 		t.Errorf("second = %v", second)
 	}
-	if fake.requests[0] != "GET /movie/lookup?term=dune" {
+	if fake.requests[0] != "GET /movie/lookup?term=nosferatu" {
 		t.Errorf("request = %s", fake.requests[0])
 	}
 }
@@ -178,13 +178,13 @@ func TestLibrary(t *testing.T) {
 		return strings.Join(out, ",")
 	}
 	tests := []struct{ args, want string }{
-		{`{}`, "Arrival,Dune,Dune: Part Two,Future Film"},
-		{`{"filter": "DUNE"}`, "Dune,Dune: Part Two"},
-		{`{"status": "missing"}`, "Dune: Part Two"},
-		{`{"status": "downloaded"}`, "Dune"},
-		{`{"status": "unmonitored"}`, "Arrival"},
+		{`{}`, "The Cabinet of Dr. Caligari,Future Film,The Lost World,Nosferatu"},
+		{`{"filter": "THE"}`, "The Cabinet of Dr. Caligari,The Lost World"},
+		{`{"status": "missing"}`, "The Lost World"},
+		{`{"status": "downloaded"}`, "Nosferatu"},
+		{`{"status": "unmonitored"}`, "The Cabinet of Dr. Caligari"},
 		{`{"status": "upcoming"}`, "Future Film"},
-		{`{"sort": "year", "limit": 2}`, "Future Film,Dune: Part Two"},
+		{`{"sort": "year", "limit": 2}`, "Future Film,The Lost World"},
 		{`{"sort": "added", "offset": 3}`, "Future Film"},
 	}
 	for _, tt := range tests {
@@ -197,9 +197,9 @@ func TestLibrary(t *testing.T) {
 	if res["total"] != float64(4) || res["next_offset"] != float64(1) {
 		t.Errorf("pagination = %v", res)
 	}
-	dune := call(t, reg, registry.Read, "library", `{"filter": "dune", "limit": 1}`)["items"].([]any)[0].(map[string]any)
-	if dune["size_gb"] != float64(5) || dune["quality"] != "Bluray-1080p" || dune["has_file"] != true {
-		t.Errorf("dune = %v", dune)
+	nosferatu := call(t, reg, registry.Read, "library", `{"filter": "nosferatu", "limit": 1}`)["items"].([]any)[0].(map[string]any)
+	if nosferatu["size_gb"] != float64(5) || nosferatu["quality"] != "Bluray-1080p" || nosferatu["has_file"] != true {
+		t.Errorf("nosferatu = %v", nosferatu)
 	}
 }
 
@@ -231,7 +231,7 @@ func TestQueue(t *testing.T) {
 	reg, _ := setup(t)
 	res := call(t, reg, registry.Read, "queue", `{}`)
 	row := res["items"].([]any)[0].(map[string]any)
-	if row["movie"] != "Dune (2021)" || row["health"] != "warning" || asJSON(row["messages"]) != `["Slow download"]` {
+	if row["movie"] != "Nosferatu (1922)" || row["health"] != "warning" || asJSON(row["messages"]) != `["Slow download"]` {
 		t.Errorf("row = %v", row)
 	}
 }
@@ -267,12 +267,12 @@ func TestOptions(t *testing.T) {
 
 func TestAdd(t *testing.T) {
 	reg, fake := setup(t)
-	res := call(t, reg, registry.Write, "add", `{"tmdb_id": 841, "quality_profile": "hd-1080p", "tags": ["Kids"], "search": false}`)
-	if res["quality_profile"] != "HD-1080p" || res["searching"] != false || res["path"] != "/movies/Dune (1984)" {
+	res := call(t, reg, registry.Write, "add", `{"tmdb_id": 775, "quality_profile": "hd-1080p", "tags": ["Kids"], "search": false}`)
+	if res["quality_profile"] != "HD-1080p" || res["searching"] != false || res["path"] != "/movies/A Trip to the Moon (1902)" {
 		t.Errorf("result = %v", res)
 	}
 	body := fake.bodies["POST /movie"]
-	if body["qualityProfileId"] != float64(4) || body["rootFolderPath"] != "/movies/" || body["title"] != "Dune" ||
+	if body["qualityProfileId"] != float64(4) || body["rootFolderPath"] != "/movies/" || body["title"] != "A Trip to the Moon" ||
 		body["minimumAvailability"] != "released" || asJSON(body["tags"]) != "[2]" ||
 		asJSON(body["addOptions"]) != `{"monitor":"movieOnly","searchForMovie":false}` {
 		t.Errorf("body = %v", body)
@@ -282,11 +282,11 @@ func TestAdd(t *testing.T) {
 func TestAddErrors(t *testing.T) {
 	reg, _ := setup(t)
 	tests := []struct{ args, want string }{
-		{`{"tmdb_id": 438631}`, "Dune (2021) is already in the library with id 1"},
+		{`{"tmdb_id": 653}`, "Nosferatu (1922) is already in the library with id 1"},
 		{`{"tmdb_id": 999}`, "no movie found with tmdb_id 999"},
-		{`{"tmdb_id": 841, "quality_profile": "4K"}`, `unknown quality_profile "4K". Available: Any, HD-1080p`},
-		{`{"tmdb_id": 841, "root_folder": "/films"}`, `unknown root_folder "/films". Available: /movies/`},
-		{`{"tmdb_id": 841, "tags": ["adults"]}`, `unknown tag "adults". Available: kids`},
+		{`{"tmdb_id": 775, "quality_profile": "4K"}`, `unknown quality_profile "4K". Available: Any, HD-1080p`},
+		{`{"tmdb_id": 775, "root_folder": "/films"}`, `unknown root_folder "/films". Available: /movies/`},
+		{`{"tmdb_id": 775, "tags": ["adults"]}`, `unknown tag "adults". Available: kids`},
 	}
 	for _, tt := range tests {
 		if err := callErr(t, reg, registry.Write, "add", tt.args); !strings.Contains(err, tt.want) {
@@ -298,7 +298,7 @@ func TestAddErrors(t *testing.T) {
 func TestRemove(t *testing.T) {
 	reg, fake := setup(t)
 	res := call(t, reg, registry.Write, "remove", `{"id": 1, "delete_files": true}`)
-	if res["files_deleted"] != true || res["removed"].(map[string]any)["title"] != "Dune" {
+	if res["files_deleted"] != true || res["removed"].(map[string]any)["title"] != "Nosferatu" {
 		t.Errorf("result = %v", res)
 	}
 	last := fake.requests[len(fake.requests)-1]
@@ -325,7 +325,7 @@ func TestSearchAndMonitor(t *testing.T) {
 		t.Errorf("monitor = %v", res)
 	}
 	body := fake.bodies["PUT /movie/1"]
-	if body["monitored"] != false || body["title"] != "Dune" || body["qualityProfileId"] != float64(4) {
+	if body["monitored"] != false || body["title"] != "Nosferatu" || body["qualityProfileId"] != float64(4) {
 		t.Errorf("put body = %v", body)
 	}
 }

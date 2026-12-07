@@ -159,8 +159,8 @@ func TestHelpReadOnly(t *testing.T) {
 func TestQueryAndDo(t *testing.T) {
 	cs := connect(t, testServer(false))
 
-	text, isErr := callTool(t, cs, "query", map[string]any{"service": "radarr", "action": "lookup", "args": map[string]any{"term": "dune"}})
-	if isErr || text != `{"found":"dune"}` {
+	text, isErr := callTool(t, cs, "query", map[string]any{"service": "radarr", "action": "lookup", "args": map[string]any{"term": "nosferatu"}})
+	if isErr || text != `{"found":"nosferatu"}` {
 		t.Errorf("query = %s (error %v)", text, isErr)
 	}
 	text, isErr = callTool(t, cs, "do", map[string]any{"service": "radarr", "action": "add", "args": map[string]any{"id": 7}})
