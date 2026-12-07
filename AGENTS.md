@@ -62,4 +62,4 @@ Releases are automatic: pushing a `v*` tag runs `.github/workflows/release.yml`,
 - Sign binaries and containers using cosign and GitHub workflows.
 - Most of these systems don't encrypt secrets, so we accept storing API keys in plain text in the TOML file, or in environment variables.
 - Never log API keys or include them in tool output or error messages.
-- Protect the HTTP endpoint: it can change the user's library, so it must support authentication and must not be exposed without it.
+- Protect the HTTP endpoint: it can change the user's library, so it must require authentication whenever any service is writable. The token is optional only when every service is read-only.

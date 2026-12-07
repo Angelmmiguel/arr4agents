@@ -181,7 +181,7 @@ A single TOML file, path given with `--config` or `ARR4AGENTS_CONFIG` (default `
 [server]
 transport = "http"           # "http" or "stdio"
 listen = "0.0.0.0:8080"
-auth_token = "change-me"     # required for http. Clients send "Authorization: Bearer <token>"
+auth_token = "change-me"     # required for http unless every service is read_only. Clients send "Authorization: Bearer <token>"
 log_level = "info"
 
 [radarr]
@@ -206,14 +206,14 @@ read_only = true
 
 Every value can be overridden by an environment variable: `ARR4AGENTS_<SECTION>_<KEY>`, e.g. `ARR4AGENTS_RADARR_API_KEY`. A service can be configured only through env vars (`ARR4AGENTS_RADARR_URL` + `ARR4AGENTS_RADARR_API_KEY`).
 
-Config is validated at startup: URLs parse, API keys are present, and `auth_token` is set when using HTTP. Failures stop the server with a clear message.
+Config is validated at startup: URLs parse, API keys are present, and `auth_token` is set when using HTTP with any writable service. Failures stop the server with a clear message.
 
 At startup the server checks each service with its status endpoint and logs a warning for those that are unreachable, but still starts. The service stays listed, and its calls return the connection error.
 
 ## Transports
 
 - **stdio**: for local agents that spawn the binary.
-- **Streamable HTTP**: for the container, on `/mcp`, in stateless mode (no sessions kept in memory). Requires the bearer token from `server.auth_token`, compared in constant time. Cross-origin browser requests are rejected (`http.CrossOriginProtection`), and the SDK's DNS rebinding protection for localhost stays enabled. `/healthz` is unauthenticated, for container health checks. The server speaks plain HTTP: put a reverse proxy in front for TLS when exposing it beyond the local network.
+- **Streamable HTTP**: for the container, on `/mcp`, in stateless mode (no sessions kept in memory). Requires the bearer token from `server.auth_token`, compared in constant time. The token is optional only when every service is read-only, since then the endpoint cannot change anything: without it the endpoint is open and the server logs a warning at startup. Cross-origin browser requests are rejected (`http.CrossOriginProtection`), and the SDK's DNS rebinding protection for localhost stays enabled. `/healthz` is unauthenticated, for container health checks. The server speaks plain HTTP: put a reverse proxy in front for TLS when exposing it beyond the local network.
 
 ## Upstream HTTP client
 

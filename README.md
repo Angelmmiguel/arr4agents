@@ -68,7 +68,7 @@ The image runs as uid 1000. Use `--user` (or `user:` in Compose) to match the ow
 
 A Community Applications template is in [`unraid/arr4agents.xml`](unraid/arr4agents.xml). Until it is published, add it manually: in the Docker tab, under **Template repositories**, add `https://github.com/Angelmmiguel/arr4agents`, then **Add Container** and choose `arr4agents`.
 
-Fill in the auth token and your Radarr URL and API key. The rest is optional.
+Fill in the auth token and your Radarr URL and API key. The rest is optional, and so is the token if you set every service to read-only.
 
 ### Binary
 
@@ -101,7 +101,7 @@ Every setting can also be an environment variable, `ARR4AGENTS_<SECTION>_<KEY>`,
 | `ARR4AGENTS_CONFIG` | `config.toml` (`/config/config.toml` in the container) | Path of the config file. Optional |
 | `ARR4AGENTS_SERVER_TRANSPORT` | `http` | `http` or `stdio` |
 | `ARR4AGENTS_SERVER_LISTEN` | `0.0.0.0:8080` | Address of the HTTP server |
-| `ARR4AGENTS_SERVER_AUTH_TOKEN` | | Bearer token required by the HTTP transport |
+| `ARR4AGENTS_SERVER_AUTH_TOKEN` | | Bearer token for the HTTP transport. Required unless every service is read-only |
 | `ARR4AGENTS_SERVER_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error` |
 | `ARR4AGENTS_RADARR_URL` | | Radarr URL, `http://` or `https://`, including the URL base if you use one |
 | `ARR4AGENTS_RADARR_API_KEY` | | Radarr API key, from Settings > General |
@@ -112,7 +112,7 @@ Plain `http://` URLs are fine for services on your local network, which is how m
 
 ## Connecting your agent
 
-arr4agents serves MCP over Streamable HTTP at `http://<host>:8080/mcp`. Clients must send the token in an `Authorization: Bearer <token>` header.
+arr4agents serves MCP over Streamable HTTP at `http://<host>:8080/mcp`. Clients must send the token in an `Authorization: Bearer <token>` header (skip the header if you run without a token).
 
 **Claude Code:**
 
@@ -150,7 +150,7 @@ claude mcp add --transport http arr4agents http://<host>:8080/mcp \
 
 ## Security
 
-- The HTTP endpoint can change your library, so it always requires the auth token. Use a long random token.
+- The HTTP endpoint can change your library, so it requires the auth token. Use a long random token. If every service is read-only, the token is optional, but anyone who can reach the endpoint can then browse your library.
 - arr4agents serves plain HTTP. Keep it on your local network or VPN, or put a reverse proxy with TLS in front of it before exposing it.
 - Set `read_only = true` for services the agent should only look at. Their `do` actions disappear.
 - API keys are stored in plain text, like in the *arr apps themselves. arr4agents never includes them in logs or tool results.

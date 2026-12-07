@@ -93,6 +93,9 @@ func run() error {
 	if cfg.Server.Transport == config.TransportStdio {
 		return srv.ServeStdio(ctx)
 	}
+	if cfg.Server.AuthToken == "" {
+		logger.Warn("no auth_token set: every service is read-only, so the MCP endpoint is open to anyone who can reach it")
+	}
 	return srv.ServeHTTP(ctx, cfg.Server.Listen, cfg.Server.AuthToken)
 }
 

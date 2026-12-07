@@ -167,6 +167,23 @@ func TestLoadErrors(t *testing.T) {
 	}
 }
 
+func TestTokenOptionalWhenReadOnly(t *testing.T) {
+	file := "[radarr]\nurl = \"http://r\"\napi_key = \"k\"\nread_only = true\n"
+	cfg, err := Load(writeFile(t, file), true, envMap(nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Server.AuthToken != "" || cfg.HasWritable() {
+		t.Errorf("server = %+v, writable = %v", cfg.Server, cfg.HasWritable())
+	}
+
+	// Making the service writable requires the token again.
+	_, err = Load(writeFile(t, file), true, envMap(map[string]string{"ARR4AGENTS_RADARR_READ_ONLY": "false"}))
+	if err == nil || !strings.Contains(err.Error(), "auth_token is required") {
+		t.Errorf("writable without token: err = %v", err)
+	}
+}
+
 func TestRequiredFileMissing(t *testing.T) {
 	_, err := Load(filepath.Join(t.TempDir(), "missing.toml"), true, envMap(nil))
 	if err == nil || !strings.Contains(err.Error(), "missing.toml") {

@@ -17,6 +17,8 @@ const MCPPath = "/mcp"
 
 // Handler returns the HTTP handler: the MCP endpoint at /mcp, protected by
 // the bearer token, and an unauthenticated /healthz for container checks.
+// An empty token disables authentication: config validation only allows it
+// when every service is read-only.
 func (s *Server) Handler(token string) http.Handler {
 	mcpHandler := mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return s.mcp }, &mcp.StreamableHTTPOptions{
 		// Each request is independent: no session state to keep in memory.
@@ -25,7 +27,11 @@ func (s *Server) Handler(token string) http.Handler {
 	})
 
 	mux := http.NewServeMux()
-	mux.Handle(MCPPath, requireToken(token, http.NewCrossOriginProtection().Handler(mcpHandler)))
+	endpoint := http.NewCrossOriginProtection().Handler(mcpHandler)
+	if token != "" {
+		endpoint = requireToken(token, endpoint)
+	}
+	mux.Handle(MCPPath, endpoint)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = w.Write([]byte("ok\n"))
 	})

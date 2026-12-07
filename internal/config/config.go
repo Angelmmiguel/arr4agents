@@ -40,6 +40,7 @@ type Server struct {
 	// Listen is the address for the HTTP transport.
 	Listen string `toml:"listen"`
 	// AuthToken is the bearer token clients must send to the HTTP transport.
+	// It is optional when every service is read-only.
 	AuthToken string `toml:"auth_token"`
 	// LogLevel is one of debug, info, warn, error.
 	LogLevel string `toml:"log_level"`
@@ -178,8 +179,8 @@ func (c *Config) validate() error {
 
 	switch c.Server.Transport {
 	case TransportHTTP:
-		if c.Server.AuthToken == "" {
-			errs = append(errs, errors.New("server.auth_token is required for the http transport"))
+		if c.Server.AuthToken == "" && c.HasWritable() {
+			errs = append(errs, errors.New("server.auth_token is required for the http transport unless every service is read_only"))
 		}
 	case TransportStdio:
 	default:
@@ -219,6 +220,16 @@ func (s *Service) validate() error {
 		errs = append(errs, errors.New("timeout must be positive"))
 	}
 	return errors.Join(errs...)
+}
+
+// HasWritable reports whether any service allows write actions.
+func (c *Config) HasWritable() bool {
+	for _, svc := range c.Services() {
+		if !svc.ReadOnly {
+			return true
+		}
+	}
+	return false
 }
 
 // Services returns the configured services by name.

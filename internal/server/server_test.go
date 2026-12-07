@@ -219,6 +219,21 @@ func TestHTTPAuth(t *testing.T) {
 	}
 }
 
+func TestHTTPNoToken(t *testing.T) {
+	srv := httptest.NewServer(testServer(true).Handler(""))
+	defer srv.Close()
+
+	client := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "1"}, nil)
+	cs, err := client.Connect(context.Background(), &mcp.StreamableClientTransport{Endpoint: srv.URL + MCPPath}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = cs.Close() }()
+	if got := strings.Join(toolNames(t, cs), ","); got != "help,query" {
+		t.Errorf("tools without a token = %s", got)
+	}
+}
+
 type bearer struct{ token string }
 
 func (b bearer) RoundTrip(r *http.Request) (*http.Response, error) {
