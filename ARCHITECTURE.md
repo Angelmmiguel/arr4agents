@@ -158,18 +158,19 @@ The upstream APIs return large objects (a single Radarr movie is several KB). Ev
 
 ## Services
 
-Radarr is implemented. The other services are planned, and their action names are a proposal.
+Radarr and Sonarr are implemented. The other services are planned, and their action names are a proposal.
 
 | Service | `query` | `do` |
 |---------|---------|------|
 | Radarr | `status`, `lookup`, `library`, `movie`, `queue`, `calendar`, `options` | `add`, `remove`, `search`, `monitor` |
-| Sonarr | `status`, `lookup`, `library`, `series`, `episodes`, `queue`, `calendar`, `options` | `add`, `remove`, `search`, `monitor` |
+| Sonarr | `status`, `lookup`, `library`, `series`, `episodes`, `wanted`, `queue`, `calendar`, `options` | `add`, `remove`, `search`, `monitor` |
 | Seerr | `status`, `search`, `requests`, `request` | `request`, `approve`, `decline` |
 | Prowlarr | `status`, `indexers`, `search` | none at first |
 
 - `status` returns version and health warnings for every service.
 - `options` returns the quality profiles, root folders and tags needed by `add`.
 - `search` in Radarr/Sonarr asks the service to search indexers for a release. Finding titles to add is `lookup`.
+- Sonarr `search` and `monitor` act on a whole series, some `seasons`, or some `episode_ids`. `wanted` lists aired episodes that are monitored but missing, across all series.
 
 Upstream APIs: Radarr and Sonarr `/api/v3`, Prowlarr `/api/v1`, Seerr `/api/v1`. All authenticate with the `X-Api-Key` header.
 
@@ -230,9 +231,9 @@ cmd/arr4agents/       entry point: flags, config, transport
 internal/config/      TOML loading, env overrides, validation
 internal/registry/    Action type, args reflection (help text + validation), dispatch
 internal/server/      MCP server, the help/query/do tools, instructions, HTTP auth
-internal/arr/         shared upstream HTTP client
+internal/arr/         shared upstream HTTP client and the endpoints every *arr app has
 internal/radarr/      client, projections, actions
-internal/sonarr/
+internal/sonarr/      client, projections, actions
 internal/seerr/
 internal/prowlarr/
 guides/               embedded Markdown guides (per service + common/)

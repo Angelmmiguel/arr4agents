@@ -31,6 +31,7 @@ const defaultTimeout = 30 * time.Second
 type Config struct {
 	Server Server   `toml:"server"`
 	Radarr *Service `toml:"radarr"`
+	Sonarr *Service `toml:"sonarr"`
 }
 
 // Server configures the MCP server.
@@ -246,6 +247,7 @@ type slot struct {
 func (c *Config) slots() []slot {
 	return []slot{
 		{"radarr", &c.Radarr},
+		{"sonarr", &c.Sonarr},
 	}
 }
 

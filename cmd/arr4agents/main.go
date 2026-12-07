@@ -17,6 +17,7 @@ import (
 	"github.com/Angelmmiguel/arr4agents/internal/radarr"
 	"github.com/Angelmmiguel/arr4agents/internal/registry"
 	"github.com/Angelmmiguel/arr4agents/internal/server"
+	"github.com/Angelmmiguel/arr4agents/internal/sonarr"
 )
 
 // version is set at build time with -ldflags "-X main.version=...".
@@ -78,6 +79,7 @@ func run() error {
 		new func(*config.Service, string) *registry.Service
 	}{
 		{cfg.Radarr, radarr.NewService},
+		{cfg.Sonarr, sonarr.NewService},
 	} {
 		if s.cfg != nil {
 			services = append(services, s.new(s.cfg, userAgent))

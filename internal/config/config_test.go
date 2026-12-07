@@ -190,3 +190,21 @@ func TestRequiredFileMissing(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 }
+
+func TestEveryServiceFromEnv(t *testing.T) {
+	env := map[string]string{"ARR4AGENTS_SERVER_TRANSPORT": "stdio"}
+	for _, name := range []string{"RADARR", "SONARR"} {
+		env["ARR4AGENTS_"+name+"_URL"] = "http://" + strings.ToLower(name)
+		env["ARR4AGENTS_"+name+"_API_KEY"] = "key"
+	}
+	cfg, err := Load("", false, envMap(env))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := len(cfg.Services()); got != 2 {
+		t.Errorf("services = %v", cfg.Services())
+	}
+	if cfg.Sonarr == nil || cfg.Sonarr.URL != "http://sonarr" || cfg.Sonarr.Timeout != defaultTimeout {
+		t.Errorf("sonarr = %+v", cfg.Sonarr)
+	}
+}

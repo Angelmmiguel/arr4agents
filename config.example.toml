@@ -3,7 +3,7 @@
 # Every value can also be set with an environment variable named
 # ARR4AGENTS_<SECTION>_<KEY>, e.g. ARR4AGENTS_RADARR_API_KEY. Environment
 # variables override this file. A service is enabled when its section exists
-# or any of its variables is set.
+# or any of its variables is set: delete the sections of services you don't use.
 
 [server]
 # "http" serves Streamable HTTP at http://<listen>/mcp.
@@ -27,4 +27,13 @@ api_key = "your-radarr-api-key"
 # true disables actions that change Radarr (add, remove, search, monitor).
 read_only = false
 # Timeout of each request to Radarr.
+timeout = "30s"
+
+[sonarr]
+# Sonarr v3 or v4 URL, including the URL base if you set one.
+url = "http://sonarr:8989"
+# Settings > General > Security > API Key.
+api_key = "your-sonarr-api-key"
+# true disables actions that change Sonarr (add, remove, search, monitor).
+read_only = false
 timeout = "30s"
