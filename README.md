@@ -29,9 +29,9 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
 | Service | `query` actions | `do` actions | Guides |
 |---------|-----------------|--------------|--------|
 | [Radarr](docs/radarr.md) | `status`, `lookup`, `library`, `movie`, `queue`, `calendar`, `options` | `add`, `remove`, `search`, `monitor` | `add-movie`, `missing-downloads`, `remove-movie` |
-| Sonarr | `status`, `lookup`, `library`, `series`, `episodes`, `wanted`, `queue`, `calendar`, `options` | `add`, `remove`, `search`, `monitor` | `add-series`, `missing-episodes`, `remove-series` |
-| Lidarr | `status`, `lookup`, `library`, `artist`, `albums`, `wanted`, `queue`, `calendar`, `options` | `add`, `remove`, `search`, `monitor` | `add-music`, `missing-albums`, `remove-artist` |
-| Prowlarr | `status`, `indexers`, `stats`, `test`, `applications`, `search` | `grab`, `enable`, `sync` | `manual-search`, `indexer-problems` |
+| [Sonarr](docs/sonarr.md) | `status`, `lookup`, `library`, `series`, `episodes`, `wanted`, `queue`, `calendar`, `options` | `add`, `remove`, `search`, `monitor` | `add-series`, `missing-episodes`, `remove-series` |
+| [Lidarr](docs/lidarr.md) | `status`, `lookup`, `library`, `artist`, `albums`, `wanted`, `queue`, `calendar`, `options` | `add`, `remove`, `search`, `monitor` | `add-music`, `missing-albums`, `remove-artist` |
+| [Prowlarr](docs/prowlarr.md) | `status`, `indexers`, `stats`, `test`, `applications`, `search` | `grab`, `enable`, `sync` | `manual-search`, `indexer-problems` |
 
 Configure only the services you use. Each service's docs cover its setup, every action and its arguments, examples and troubleshooting.
 
