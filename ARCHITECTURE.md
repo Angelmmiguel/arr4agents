@@ -2,7 +2,7 @@
 
 ## Goals
 
-- Let a personal agent manage a self-hosted *arr stack (Radarr, Sonarr, Seerr, Prowlarr, and more in the future) through MCP.
+- Let a personal agent manage a self-hosted *arr stack (Radarr, Sonarr, Lidarr, Seerr, Prowlarr, and more in the future) through MCP.
 - Keep the agent's context small: a fixed set of 3 tools, no matter how many services or actions exist. The agent discovers the rest step by step.
 - One static Go binary, one TOML file, one minimal container.
 
@@ -158,12 +158,13 @@ The upstream APIs return large objects (a single Radarr movie is several KB). Ev
 
 ## Services
 
-Radarr and Sonarr are implemented. The other services are planned, and their action names are a proposal.
+Radarr, Sonarr and Lidarr are implemented. The other services are planned, and their action names are a proposal.
 
 | Service | `query` | `do` |
 |---------|---------|------|
 | Radarr | `status`, `lookup`, `library`, `movie`, `queue`, `calendar`, `options` | `add`, `remove`, `search`, `monitor` |
 | Sonarr | `status`, `lookup`, `library`, `series`, `episodes`, `wanted`, `queue`, `calendar`, `options` | `add`, `remove`, `search`, `monitor` |
+| Lidarr | `status`, `lookup`, `library`, `artist`, `albums`, `wanted`, `queue`, `calendar`, `options` | `add`, `remove`, `search`, `monitor` |
 | Seerr | `status`, `search`, `requests`, `request` | `request`, `approve`, `decline` |
 | Prowlarr | `status`, `indexers`, `search` | none at first |
 
@@ -171,8 +172,9 @@ Radarr and Sonarr are implemented. The other services are planned, and their act
 - `options` returns the quality profiles, root folders and tags needed by `add`.
 - `search` in Radarr/Sonarr asks the service to search indexers for a release. Finding titles to add is `lookup`.
 - Sonarr `search` and `monitor` act on a whole series, some `seasons`, or some `episode_ids`. `wanted` lists aired episodes that are monitored but missing, across all series.
+- Lidarr manages music by artist. Artists are identified by their MusicBrainz id (`mbid`). `search` and `monitor` act on an artist or some `album_ids`.
 
-Upstream APIs: Radarr and Sonarr `/api/v3`, Prowlarr `/api/v1`, Seerr `/api/v1`. All authenticate with the `X-Api-Key` header.
+Upstream APIs: Radarr and Sonarr `/api/v3`, Lidarr and Prowlarr `/api/v1`, Seerr `/api/v1`. All authenticate with the `X-Api-Key` header.
 
 ## Configuration
 
@@ -193,6 +195,10 @@ timeout = "30s"
 
 [sonarr]
 url = "http://sonarr:8989"
+api_key = "..."
+
+[lidarr]
+url = "http://lidarr:8686"
 api_key = "..."
 
 [seerr]
@@ -234,6 +240,7 @@ internal/server/      MCP server, the help/query/do tools, instructions, HTTP au
 internal/arr/         shared upstream HTTP client and the endpoints every *arr app has
 internal/radarr/      client, projections, actions
 internal/sonarr/      client, projections, actions
+internal/lidarr/      client, projections, actions
 internal/seerr/
 internal/prowlarr/
 guides/               embedded Markdown guides (per service + common/)

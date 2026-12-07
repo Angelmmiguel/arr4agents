@@ -8,7 +8,7 @@ The *arr stack for agents: an MCP server to manage your self-hosted media stack 
 
 arr4agents is a single Go binary configured with one TOML file. It talks to your *arr services through their APIs and gives agents a small set of tools to search, inspect and manage your library.
 
-> **Status:** early development. Radarr and Sonarr are supported. Seerr is planned.
+> **Status:** early development. Radarr, Sonarr and Lidarr are supported. Seerr is planned.
 
 ## How it works
 
@@ -30,6 +30,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
 |---------|-----------------|--------------|--------|
 | [Radarr](docs/radarr.md) | `status`, `lookup`, `library`, `movie`, `queue`, `calendar`, `options` | `add`, `remove`, `search`, `monitor` | `add-movie`, `missing-downloads`, `remove-movie` |
 | Sonarr | `status`, `lookup`, `library`, `series`, `episodes`, `wanted`, `queue`, `calendar`, `options` | `add`, `remove`, `search`, `monitor` | `add-series`, `missing-episodes`, `remove-series` |
+| Lidarr | `status`, `lookup`, `library`, `artist`, `albums`, `wanted`, `queue`, `calendar`, `options` | `add`, `remove`, `search`, `monitor` | `add-music`, `missing-albums`, `remove-artist` |
 
 Configure only the services you use. Each service's docs cover its setup, every action and its arguments, examples and troubleshooting.
 
@@ -109,7 +110,7 @@ Every setting can also be an environment variable, `ARR4AGENTS_<SECTION>_<KEY>`,
 | `ARR4AGENTS_<SERVICE>_READ_ONLY` | `false` | Disable the actions that change the service |
 | `ARR4AGENTS_<SERVICE>_TIMEOUT` | `30s` | Timeout of each request to the service |
 
-`<SERVICE>` is `RADARR` or `SONARR`. A service is enabled when any of its variables is set.
+`<SERVICE>` is `RADARR`, `SONARR` or `LIDARR`. A service is enabled when any of its variables is set.
 
 Plain `http://` URLs are fine for services on your local network, which is how most *arr stacks run.
 

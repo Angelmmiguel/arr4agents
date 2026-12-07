@@ -37,3 +37,12 @@ api_key = "your-sonarr-api-key"
 # true disables actions that change Sonarr (add, remove, search, monitor).
 read_only = false
 timeout = "30s"
+
+[lidarr]
+# Lidarr URL, including the URL base if you set one.
+url = "http://lidarr:8686"
+# Settings > General > Security > API Key.
+api_key = "your-lidarr-api-key"
+# true disables actions that change Lidarr (add, remove, search, monitor).
+read_only = false
+timeout = "30s"

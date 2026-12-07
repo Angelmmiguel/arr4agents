@@ -1,6 +1,6 @@
 # arr4agents
 
-arr4agents is a native Go MCP server that exposes tools for managing the services in a typical *arr stack, such as Radarr, Sonarr, Seerr and Prowlarr. These services expose HTTP APIs authenticated with an API key, sent in the `X-Api-Key` header.
+arr4agents is a native Go MCP server that exposes tools for managing the services in a typical *arr stack, such as Radarr, Sonarr, Lidarr, Seerr and Prowlarr. These services expose HTTP APIs authenticated with an API key, sent in the `X-Api-Key` header.
 
 ## Philosophy
 
@@ -15,7 +15,7 @@ It uses Go for that purpose, giving a single static binary configured by a singl
 
 First version:
 
-- **Services**: Radarr, Sonarr, Seerr (Overseerr/Jellyseerr) and Prowlarr. New services follow the same pattern.
+- **Services**: Radarr, Sonarr, Lidarr, Seerr (Overseerr/Jellyseerr) and Prowlarr. New services follow the same pattern.
 - **Transports**: Streamable HTTP for the long-running container, and stdio for local use.
 - **Permissions**: read actions (`query`) and write actions (`do`). Each service can be set to read-only in the TOML config, which disables its write actions.
 
@@ -40,7 +40,7 @@ The design (tools, action registry, guides, configuration, transports) is descri
 - `internal/registry/`: the `Action` type, args reflection (help text and validation) and dispatch.
 - `internal/server/`: MCP server, the `help` / `query` / `do` tools, and HTTP authentication.
 - `internal/arr/`: shared HTTP client for the upstream APIs.
-- `internal/<service>/`: one package per service (`radarr`, `sonarr`, `seerr`, `prowlarr`) with its API client, result projections and actions.
+- `internal/<service>/`: one package per service (`radarr`, `sonarr`, `lidarr`, `seerr`, `prowlarr`) with its API client, result projections and actions.
 - `guides/`: Markdown guides embedded in the binary, per service plus `common/`.
 - `config.example.toml`: documented example configuration.
 - `Dockerfile`: minimal Alpine image with bash and nano, running as a non-root user.

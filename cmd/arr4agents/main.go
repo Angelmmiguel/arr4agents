@@ -14,6 +14,7 @@ import (
 
 	"github.com/Angelmmiguel/arr4agents/guides"
 	"github.com/Angelmmiguel/arr4agents/internal/config"
+	"github.com/Angelmmiguel/arr4agents/internal/lidarr"
 	"github.com/Angelmmiguel/arr4agents/internal/radarr"
 	"github.com/Angelmmiguel/arr4agents/internal/registry"
 	"github.com/Angelmmiguel/arr4agents/internal/server"
@@ -80,6 +81,7 @@ func run() error {
 	}{
 		{cfg.Radarr, radarr.NewService},
 		{cfg.Sonarr, sonarr.NewService},
+		{cfg.Lidarr, lidarr.NewService},
 	} {
 		if s.cfg != nil {
 			services = append(services, s.new(s.cfg, userAgent))

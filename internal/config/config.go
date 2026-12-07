@@ -32,6 +32,7 @@ type Config struct {
 	Server Server   `toml:"server"`
 	Radarr *Service `toml:"radarr"`
 	Sonarr *Service `toml:"sonarr"`
+	Lidarr *Service `toml:"lidarr"`
 }
 
 // Server configures the MCP server.
@@ -248,6 +249,7 @@ func (c *Config) slots() []slot {
 	return []slot{
 		{"radarr", &c.Radarr},
 		{"sonarr", &c.Sonarr},
+		{"lidarr", &c.Lidarr},
 	}
 }
 
