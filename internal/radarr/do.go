@@ -2,11 +2,9 @@ package radarr
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"net/url"
 	"strconv"
-	"strings"
 
 	"github.com/Angelmmiguel/arr4agents/internal/arr"
 	"github.com/Angelmmiguel/arr4agents/internal/registry"
@@ -51,22 +49,30 @@ func (r *radarr) add(ctx context.Context, a addArgs) (any, error) {
 		return nil, fmt.Errorf("no movie found with tmdb_id %d. Find the right id with query radarr lookup", a.TMDBID)
 	}
 
-	profile, err := r.resolveProfile(ctx, a.QualityProfile)
+	profiles, err := r.c.Profiles(ctx, "/qualityprofile")
 	if err != nil {
 		return nil, err
 	}
-	folder, err := r.resolveRootFolder(ctx, a.RootFolder)
+	profile, err := arr.ResolveProfile(profiles, a.QualityProfile, 0, "quality_profile")
 	if err != nil {
 		return nil, err
 	}
-	tagIDs, err := r.resolveTags(ctx, a.Tags)
+	folders, err := r.c.RootFolders(ctx)
+	if err != nil {
+		return nil, err
+	}
+	folder, err := arr.ResolveRootFolder(folders, a.RootFolder)
+	if err != nil {
+		return nil, err
+	}
+	tagIDs, err := r.c.ResolveTags(ctx, a.Tags)
 	if err != nil {
 		return nil, err
 	}
 
 	delete(movie, "id")
 	movie["qualityProfileId"] = profile.ID
-	movie["rootFolderPath"] = folder
+	movie["rootFolderPath"] = folder.Path
 	movie["monitored"] = a.Monitored
 	movie["minimumAvailability"] = a.MinimumAvailability
 	movie["tags"] = tagIDs
@@ -86,69 +92,6 @@ func (r *radarr) add(ctx context.Context, a addArgs) (any, error) {
 		QualityProfile: profile.Name,
 		Searching:      a.Search,
 	}, nil
-}
-
-func (r *radarr) resolveProfile(ctx context.Context, name string) (apiProfile, error) {
-	profiles, err := r.profiles(ctx)
-	if err != nil {
-		return apiProfile{}, err
-	}
-	if len(profiles) == 0 {
-		return apiProfile{}, errors.New("radarr has no quality profiles")
-	}
-	if name == "" {
-		return profiles[0], nil
-	}
-	for _, p := range profiles {
-		if strings.EqualFold(p.Name, name) {
-			return p, nil
-		}
-	}
-	return apiProfile{}, &registry.ArgsError{Msg: fmt.Sprintf("unknown quality_profile %q. Available: %s", name, names(profiles, func(p apiProfile) string { return p.Name }))}
-}
-
-func (r *radarr) resolveRootFolder(ctx context.Context, path string) (string, error) {
-	var folders []apiRootFolder
-	if err := r.c.Get(ctx, "/rootfolder", nil, &folders); err != nil {
-		return "", err
-	}
-	if len(folders) == 0 {
-		return "", errors.New("radarr has no root folders configured")
-	}
-	if path == "" {
-		return folders[0].Path, nil
-	}
-	for _, f := range folders {
-		if strings.TrimRight(f.Path, "/") == strings.TrimRight(path, "/") {
-			return f.Path, nil
-		}
-	}
-	return "", &registry.ArgsError{Msg: fmt.Sprintf("unknown root_folder %q. Available: %s", path, names(folders, func(f apiRootFolder) string { return f.Path }))}
-}
-
-func (r *radarr) resolveTags(ctx context.Context, labels []string) ([]int, error) {
-	ids := []int{}
-	if len(labels) == 0 {
-		return ids, nil
-	}
-	tags, err := r.tags(ctx)
-	if err != nil {
-		return nil, err
-	}
-	for _, l := range labels {
-		found := false
-		for _, t := range tags {
-			if strings.EqualFold(t.Label, l) {
-				ids = append(ids, t.ID)
-				found = true
-				break
-			}
-		}
-		if !found {
-			return nil, &registry.ArgsError{Msg: fmt.Sprintf("unknown tag %q. Available: %s", l, names(tags, func(t apiTag) string { return t.Label }))}
-		}
-	}
-	return ids, nil
 }
 
 type removeArgs struct {
@@ -184,8 +127,8 @@ func (r *radarr) search(ctx context.Context, a searchArgs) (any, error) {
 	if len(a.IDs) == 0 {
 		return nil, &registry.ArgsError{Msg: `arg "ids" must contain at least one id`}
 	}
-	var cmd apiCommand
-	if err := r.c.Post(ctx, "/command", nil, map[string]any{"name": "MoviesSearch", "movieIds": a.IDs}, &cmd); err != nil {
+	cmd, err := r.c.Command(ctx, map[string]any{"name": "MoviesSearch", "movieIds": a.IDs})
+	if err != nil {
 		return nil, err
 	}
 	return map[string]any{

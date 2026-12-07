@@ -4,7 +4,6 @@ package radarr
 import (
 	"context"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/Angelmmiguel/arr4agents/internal/arr"
@@ -52,26 +51,6 @@ func NewService(cfg *config.Service, userAgent string) *registry.Service {
 	}
 }
 
-// date returns the date part of an ISO timestamp.
-func date(ts string) string {
-	if len(ts) >= 10 {
-		return ts[:10]
-	}
-	return ts
-}
-
-func (r *radarr) profiles(ctx context.Context) ([]apiProfile, error) {
-	var out []apiProfile
-	err := r.c.Get(ctx, "/qualityprofile", nil, &out)
-	return out, err
-}
-
-func (r *radarr) tags(ctx context.Context) ([]apiTag, error) {
-	var out []apiTag
-	err := r.c.Get(ctx, "/tag", nil, &out)
-	return out, err
-}
-
 func (r *radarr) movieByID(ctx context.Context, id int) (*apiMovie, error) {
 	var m apiMovie
 	if err := r.c.Get(ctx, fmt.Sprintf("/movie/%d", id), nil, &m); err != nil {
@@ -81,12 +60,4 @@ func (r *radarr) movieByID(ctx context.Context, id int) (*apiMovie, error) {
 		return nil, err
 	}
 	return &m, nil
-}
-
-func names[T any](items []T, name func(T) string) string {
-	out := make([]string, len(items))
-	for i, it := range items {
-		out[i] = name(it)
-	}
-	return strings.Join(out, ", ")
 }

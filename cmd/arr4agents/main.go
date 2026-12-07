@@ -73,8 +73,15 @@ func run() error {
 
 	userAgent := "arr4agents/" + getVersion()
 	var services []*registry.Service
-	if cfg.Radarr != nil {
-		services = append(services, radarr.NewService(cfg.Radarr, userAgent))
+	for _, s := range []struct {
+		cfg *config.Service
+		new func(*config.Service, string) *registry.Service
+	}{
+		{cfg.Radarr, radarr.NewService},
+	} {
+		if s.cfg != nil {
+			services = append(services, s.new(s.cfg, userAgent))
+		}
 	}
 	reg := registry.New(services...)
 

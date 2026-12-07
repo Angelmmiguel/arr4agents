@@ -112,9 +112,14 @@ func (c *Config) applyEnv(lookupEnv func(string) (string, bool)) error {
 		}
 	}
 
-	var err error
-	c.Radarr, err = serviceFromEnv(c.Radarr, "RADARR", env)
-	return err
+	for _, s := range c.slots() {
+		svc, err := serviceFromEnv(*s.svc, strings.ToUpper(s.name), env)
+		if err != nil {
+			return err
+		}
+		*s.svc = svc
+	}
+	return nil
 }
 
 // serviceFromEnv overrides svc with environment variables. A service that is
@@ -193,7 +198,7 @@ func (c *Config) validate() error {
 
 	services := c.Services()
 	if len(services) == 0 {
-		errs = append(errs, errors.New("no services configured: add a [radarr] section or set "+EnvPrefix+"RADARR_URL and "+EnvPrefix+"RADARR_API_KEY"))
+		errs = append(errs, errors.New("no services configured: add a section like [radarr], or set variables like "+EnvPrefix+"RADARR_URL and "+EnvPrefix+"RADARR_API_KEY"))
 	}
 	for name, svc := range services {
 		if err := svc.validate(); err != nil {
@@ -211,7 +216,7 @@ func (s *Service) validate() error {
 	case s.URL == "":
 		errs = append(errs, errors.New("url is required"))
 	case err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "":
-		errs = append(errs, fmt.Errorf("url must be an http(s) URL like http://radarr:7878, got %q", s.URL))
+		errs = append(errs, fmt.Errorf("url must be an http(s) URL like http://host:port, got %q", s.URL))
 	}
 	if s.APIKey == "" {
 		errs = append(errs, errors.New("api_key is required"))
@@ -232,11 +237,25 @@ func (c *Config) HasWritable() bool {
 	return false
 }
 
+type slot struct {
+	name string
+	svc  **Service
+}
+
+// slots returns every service field by name, configured or not.
+func (c *Config) slots() []slot {
+	return []slot{
+		{"radarr", &c.Radarr},
+	}
+}
+
 // Services returns the configured services by name.
 func (c *Config) Services() map[string]*Service {
 	services := map[string]*Service{}
-	if c.Radarr != nil {
-		services["radarr"] = c.Radarr
+	for _, s := range c.slots() {
+		if *s.svc != nil {
+			services[s.name] = *s.svc
+		}
 	}
 	return services
 }

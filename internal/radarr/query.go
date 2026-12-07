@@ -13,27 +13,8 @@ import (
 	"github.com/Angelmmiguel/arr4agents/internal/registry"
 )
 
-type statusResult struct {
-	Version string   `json:"version"`
-	Health  []string `json:"health"`
-}
-
 func (r *radarr) status(ctx context.Context, _ struct{}) (any, error) {
-	var st struct {
-		Version string `json:"version"`
-	}
-	if err := r.c.Get(ctx, "/system/status", nil, &st); err != nil {
-		return nil, err
-	}
-	var health []apiHealth
-	if err := r.c.Get(ctx, "/health", nil, &health); err != nil {
-		return nil, err
-	}
-	res := statusResult{Version: st.Version, Health: []string{}}
-	for _, h := range health {
-		res.Health = append(res.Health, h.Type+": "+h.Message)
-	}
-	return res, nil
+	return r.c.Status(ctx)
 }
 
 type lookupArgs struct {
@@ -165,10 +146,10 @@ func (r *radarr) movie(ctx context.Context, a movieArgs) (any, error) {
 		SizeGB:              arr.GB(m.size()),
 		Genres:              m.Genres,
 		Runtime:             m.Runtime,
-		InCinemas:           date(m.InCinemas),
-		DigitalRelease:      date(m.DigitalRelease),
-		PhysicalRelease:     date(m.PhysicalRelease),
-		Added:               date(m.Added),
+		InCinemas:           arr.Date(m.InCinemas),
+		DigitalRelease:      arr.Date(m.DigitalRelease),
+		PhysicalRelease:     arr.Date(m.PhysicalRelease),
+		Added:               arr.Date(m.Added),
 		Overview:            arr.Truncate(m.Overview, 400),
 	}
 	if m.Ratings.IMDB.Value > 0 || m.Ratings.TMDB.Value > 0 {
@@ -182,25 +163,13 @@ func (r *radarr) movie(ctx context.Context, a movieArgs) (any, error) {
 		}
 	}
 
-	profiles, err := r.profiles(ctx)
+	profiles, err := r.c.Profiles(ctx, "/qualityprofile")
 	if err != nil {
 		return nil, err
 	}
-	for _, p := range profiles {
-		if p.ID == m.QualityProfileID {
-			d.QualityProfile = p.Name
-		}
-	}
-	if len(m.Tags) > 0 {
-		tags, err := r.tags(ctx)
-		if err != nil {
-			return nil, err
-		}
-		for _, t := range tags {
-			if slices.Contains(m.Tags, t.ID) {
-				d.Tags = append(d.Tags, t.Label)
-			}
-		}
+	d.QualityProfile = arr.ProfileName(profiles, m.QualityProfileID)
+	if d.Tags, err = r.c.TagLabels(ctx, m.Tags); err != nil {
+		return nil, err
 	}
 
 	queue, err := r.queueRows(ctx)
@@ -236,44 +205,14 @@ func (r *radarr) queue(ctx context.Context, a pageArgs) (any, error) {
 
 func (r *radarr) queueRows(ctx context.Context) ([]queueRow, error) {
 	var q apiQueue
-	query := url.Values{"page": {"1"}, "pageSize": {"500"}, "includeMovie": {"true"}}
-	if err := r.c.Get(ctx, "/queue", query, &q); err != nil {
+	if err := r.c.Queue(ctx, map[string]string{"includeMovie": "true"}, &q); err != nil {
 		return nil, err
 	}
 	rows := make([]queueRow, 0, len(q.Records))
 	for _, rec := range q.Records {
-		row := queueRow{
-			MovieID:        rec.MovieID,
-			Release:        rec.Title,
-			Status:         rec.Status,
-			State:          rec.TrackedDownloadState,
-			Health:         rec.TrackedDownloadStatus,
-			SizeGB:         arr.GB(int64(rec.Size)),
-			TimeLeft:       rec.TimeLeft,
-			ETA:            rec.EstimatedCompletionTime,
-			Quality:        rec.Quality.Quality.Name,
-			DownloadClient: rec.DownloadClient,
-			Indexer:        rec.Indexer,
-			Protocol:       rec.Protocol,
-		}
+		row := queueRow{MovieID: rec.MovieID, QueueItem: rec.Item()}
 		if rec.Movie != nil {
-			row.Movie = rec.Movie.Title
-			if rec.Movie.Year > 0 {
-				row.Movie += " (" + strconv.Itoa(rec.Movie.Year) + ")"
-			}
-		}
-		if rec.Size > 0 {
-			row.Progress = int((rec.Size - rec.SizeLeft) * 100 / rec.Size)
-		}
-		if rec.ErrorMessage != "" {
-			row.Messages = append(row.Messages, rec.ErrorMessage)
-		}
-		for _, sm := range rec.StatusMessages {
-			for _, msg := range sm.Messages {
-				if len(row.Messages) < 3 {
-					row.Messages = append(row.Messages, msg)
-				}
-			}
+			row.Movie = arr.WithYear(rec.Movie.Title, rec.Movie.Year)
 		}
 		rows = append(rows, row)
 	}
@@ -287,15 +226,10 @@ type calendarArgs struct {
 }
 
 func (r *radarr) calendar(ctx context.Context, a calendarArgs) (any, error) {
-	start := now().UTC().Truncate(24 * time.Hour)
-	if a.Start != "" {
-		var err error
-		if start, err = time.Parse(time.DateOnly, a.Start); err != nil {
-			return nil, &registry.ArgsError{Msg: `arg "start" must be a date like 2026-01-31`}
-		}
+	start, end, err := arr.Window(a.Start, a.Days, 365, now())
+	if err != nil {
+		return nil, err
 	}
-	days := min(max(a.Days, 1), 365)
-	end := start.AddDate(0, 0, days)
 
 	var movies []apiMovie
 	query := url.Values{
@@ -315,9 +249,9 @@ func (r *radarr) calendar(ctx context.Context, a calendarArgs) (any, error) {
 			Year:            m.Year,
 			Monitored:       m.Monitored,
 			HasFile:         m.hasFile(),
-			InCinemas:       date(m.InCinemas),
-			DigitalRelease:  date(m.DigitalRelease),
-			PhysicalRelease: date(m.PhysicalRelease),
+			InCinemas:       arr.Date(m.InCinemas),
+			DigitalRelease:  arr.Date(m.DigitalRelease),
+			PhysicalRelease: arr.Date(m.PhysicalRelease),
 		})
 	}
 	first := func(c calendarItem) string {
@@ -340,48 +274,17 @@ func (r *radarr) calendar(ctx context.Context, a calendarArgs) (any, error) {
 	}, nil
 }
 
-type rootFolder struct {
-	Path   string  `json:"path"`
-	FreeGB float64 `json:"free_gb"`
-}
-
 type optionsResult struct {
-	QualityProfiles     []string     `json:"quality_profiles"`
-	RootFolders         []rootFolder `json:"root_folders"`
-	Tags                []string     `json:"tags"`
-	MinimumAvailability []string     `json:"minimum_availability"`
+	arr.Options
+	MinimumAvailability []string `json:"minimum_availability"`
 }
 
 func (r *radarr) options(ctx context.Context, _ struct{}) (any, error) {
-	profiles, err := r.profiles(ctx)
+	opts, err := r.c.LoadOptions(ctx)
 	if err != nil {
 		return nil, err
 	}
-	var folders []apiRootFolder
-	if err := r.c.Get(ctx, "/rootfolder", nil, &folders); err != nil {
-		return nil, err
-	}
-	tags, err := r.tags(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	res := optionsResult{
-		QualityProfiles:     []string{},
-		RootFolders:         []rootFolder{},
-		Tags:                []string{},
-		MinimumAvailability: availability,
-	}
-	for _, p := range profiles {
-		res.QualityProfiles = append(res.QualityProfiles, p.Name)
-	}
-	for _, f := range folders {
-		res.RootFolders = append(res.RootFolders, rootFolder{Path: f.Path, FreeGB: arr.GB(f.FreeSpace)})
-	}
-	for _, t := range tags {
-		res.Tags = append(res.Tags, t.Label)
-	}
-	return res, nil
+	return optionsResult{Options: opts, MinimumAvailability: availability}, nil
 }
 
 var availability = []string{"announced", "inCinemas", "released"}

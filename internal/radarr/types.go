@@ -36,21 +36,15 @@ type apiMovie struct {
 		} `json:"tmdb"`
 	} `json:"ratings"`
 	MovieFile *struct {
-		RelativePath string  `json:"relativePath"`
-		Size         int64   `json:"size"`
-		Quality      quality `json:"quality"`
+		RelativePath string      `json:"relativePath"`
+		Size         int64       `json:"size"`
+		Quality      arr.Quality `json:"quality"`
 	} `json:"movieFile"`
 	// Radarr v5 reports file statistics separately.
 	Statistics *struct {
 		MovieFileCount int   `json:"movieFileCount"`
 		SizeOnDisk     int64 `json:"sizeOnDisk"`
 	} `json:"statistics"`
-}
-
-type quality struct {
-	Quality struct {
-		Name string `json:"name"`
-	} `json:"quality"`
 }
 
 func (m *apiMovie) hasFile() bool {
@@ -83,56 +77,12 @@ type apiQueue struct {
 }
 
 type apiQueueRecord struct {
+	arr.QueueRecord
 	MovieID int `json:"movieId"`
 	Movie   *struct {
 		Title string `json:"title"`
 		Year  int    `json:"year"`
 	} `json:"movie"`
-	Title                   string  `json:"title"`
-	Status                  string  `json:"status"`
-	TrackedDownloadStatus   string  `json:"trackedDownloadStatus"`
-	TrackedDownloadState    string  `json:"trackedDownloadState"`
-	Size                    float64 `json:"size"`
-	SizeLeft                float64 `json:"sizeleft"`
-	TimeLeft                string  `json:"timeleft"`
-	EstimatedCompletionTime string  `json:"estimatedCompletionTime"`
-	DownloadClient          string  `json:"downloadClient"`
-	Indexer                 string  `json:"indexer"`
-	Protocol                string  `json:"protocol"`
-	ErrorMessage            string  `json:"errorMessage"`
-	Quality                 quality `json:"quality"`
-	StatusMessages          []struct {
-		Title    string   `json:"title"`
-		Messages []string `json:"messages"`
-	} `json:"statusMessages"`
-}
-
-type apiProfile struct {
-	ID   int    `json:"id"`
-	Name string `json:"name"`
-}
-
-type apiRootFolder struct {
-	Path       string `json:"path"`
-	FreeSpace  int64  `json:"freeSpace"`
-	Accessible bool   `json:"accessible"`
-}
-
-type apiTag struct {
-	ID    int    `json:"id"`
-	Label string `json:"label"`
-}
-
-type apiHealth struct {
-	Source  string `json:"source"`
-	Type    string `json:"type"`
-	Message string `json:"message"`
-}
-
-type apiCommand struct {
-	ID     int    `json:"id"`
-	Name   string `json:"name"`
-	Status string `json:"status"`
 }
 
 // Projections returned to the agent.
@@ -215,21 +165,9 @@ type ratings struct {
 }
 
 type queueRow struct {
-	MovieID        int      `json:"movie_id"`
-	Movie          string   `json:"movie,omitempty"`
-	Release        string   `json:"release,omitempty"`
-	Status         string   `json:"status"`
-	State          string   `json:"state,omitempty"`
-	Health         string   `json:"health,omitempty"`
-	Progress       int      `json:"progress_pct"`
-	SizeGB         float64  `json:"size_gb,omitempty"`
-	TimeLeft       string   `json:"time_left,omitempty"`
-	ETA            string   `json:"eta,omitempty"`
-	Quality        string   `json:"quality,omitempty"`
-	DownloadClient string   `json:"download_client,omitempty"`
-	Indexer        string   `json:"indexer,omitempty"`
-	Protocol       string   `json:"protocol,omitempty"`
-	Messages       []string `json:"messages,omitempty"`
+	MovieID int    `json:"movie_id"`
+	Movie   string `json:"movie,omitempty"`
+	arr.QueueItem
 }
 
 type calendarItem struct {
