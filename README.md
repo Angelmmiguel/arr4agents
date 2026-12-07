@@ -32,6 +32,8 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
 
 Guides: `add-movie`, `missing-downloads`, `remove-movie`.
 
+See the [Radarr docs](docs/radarr.md) for setup, every action and its arguments, examples and troubleshooting.
+
 ## Installation
 
 ### Docker
