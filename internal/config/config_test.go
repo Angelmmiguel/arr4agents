@@ -193,7 +193,7 @@ func TestRequiredFileMissing(t *testing.T) {
 
 func TestEveryServiceFromEnv(t *testing.T) {
 	env := map[string]string{"ARR4AGENTS_SERVER_TRANSPORT": "stdio"}
-	for _, name := range []string{"RADARR", "SONARR", "LIDARR"} {
+	for _, name := range []string{"RADARR", "SONARR", "LIDARR", "PROWLARR"} {
 		env["ARR4AGENTS_"+name+"_URL"] = "http://" + strings.ToLower(name)
 		env["ARR4AGENTS_"+name+"_API_KEY"] = "key"
 	}
@@ -201,7 +201,7 @@ func TestEveryServiceFromEnv(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := len(cfg.Services()); got != 3 {
+	if got := len(cfg.Services()); got != 4 {
 		t.Errorf("services = %v", cfg.Services())
 	}
 	if cfg.Sonarr == nil || cfg.Sonarr.URL != "http://sonarr" || cfg.Sonarr.Timeout != defaultTimeout {

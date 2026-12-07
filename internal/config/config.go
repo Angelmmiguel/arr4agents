@@ -29,10 +29,11 @@ const defaultTimeout = 30 * time.Second
 
 // Config is the complete arr4agents configuration.
 type Config struct {
-	Server Server   `toml:"server"`
-	Radarr *Service `toml:"radarr"`
-	Sonarr *Service `toml:"sonarr"`
-	Lidarr *Service `toml:"lidarr"`
+	Server   Server   `toml:"server"`
+	Radarr   *Service `toml:"radarr"`
+	Sonarr   *Service `toml:"sonarr"`
+	Lidarr   *Service `toml:"lidarr"`
+	Prowlarr *Service `toml:"prowlarr"`
 }
 
 // Server configures the MCP server.
@@ -250,6 +251,7 @@ func (c *Config) slots() []slot {
 		{"radarr", &c.Radarr},
 		{"sonarr", &c.Sonarr},
 		{"lidarr", &c.Lidarr},
+		{"prowlarr", &c.Prowlarr},
 	}
 }
 

@@ -46,3 +46,12 @@ api_key = "your-lidarr-api-key"
 # true disables actions that change Lidarr (add, remove, search, monitor).
 read_only = false
 timeout = "30s"
+
+[prowlarr]
+# Prowlarr URL, including the URL base if you set one.
+url = "http://prowlarr:9696"
+# Settings > General > Security > API Key.
+api_key = "your-prowlarr-api-key"
+# true disables actions that change Prowlarr (grab, enable, sync).
+read_only = false
+timeout = "30s"

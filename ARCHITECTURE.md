@@ -158,7 +158,7 @@ The upstream APIs return large objects (a single Radarr movie is several KB). Ev
 
 ## Services
 
-Radarr, Sonarr and Lidarr are implemented. The other services are planned, and their action names are a proposal.
+Radarr, Sonarr, Lidarr and Prowlarr are implemented. Seerr is planned, and its action names are a proposal.
 
 | Service | `query` | `do` |
 |---------|---------|------|
@@ -166,13 +166,14 @@ Radarr, Sonarr and Lidarr are implemented. The other services are planned, and t
 | Sonarr | `status`, `lookup`, `library`, `series`, `episodes`, `wanted`, `queue`, `calendar`, `options` | `add`, `remove`, `search`, `monitor` |
 | Lidarr | `status`, `lookup`, `library`, `artist`, `albums`, `wanted`, `queue`, `calendar`, `options` | `add`, `remove`, `search`, `monitor` |
 | Seerr | `status`, `search`, `requests`, `request` | `request`, `approve`, `decline` |
-| Prowlarr | `status`, `indexers`, `search` | none at first |
+| Prowlarr | `status`, `indexers`, `stats`, `test`, `applications`, `search` | `grab`, `enable`, `sync` |
 
 - `status` returns version and health warnings for every service.
-- `options` returns the quality profiles, root folders and tags needed by `add`.
+- `options` returns the quality profiles, root folders and tags needed by `add` (Radarr, Sonarr, Lidarr).
 - `search` in Radarr/Sonarr asks the service to search indexers for a release. Finding titles to add is `lookup`.
 - Sonarr `search` and `monitor` act on a whole series, some `seasons`, or some `episode_ids`. `wanted` lists aired episodes that are monitored but missing, across all series.
 - Lidarr manages music by artist. Artists are identified by their MusicBrainz id (`mbid`). `search` and `monitor` act on an artist or some `album_ids`.
+- Prowlarr manages indexers instead of a library. Its `search` queries the indexers directly and `grab` sends a release to the download client. `test` only checks indexers, so it is a `query`.
 
 Upstream APIs: Radarr and Sonarr `/api/v3`, Lidarr and Prowlarr `/api/v1`, Seerr `/api/v1`. All authenticate with the `X-Api-Key` header.
 
@@ -242,7 +243,7 @@ internal/radarr/      client, projections, actions
 internal/sonarr/      client, projections, actions
 internal/lidarr/      client, projections, actions
 internal/seerr/
-internal/prowlarr/
+internal/prowlarr/    client, projections, actions
 guides/               embedded Markdown guides (per service + common/)
 config.example.toml
 Dockerfile
