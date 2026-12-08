@@ -8,7 +8,7 @@ The *arr stack for agents: an MCP server to manage your self-hosted media stack 
 
 arr4agents is a single Go binary configured with one TOML file. It talks to your *arr services through their APIs and gives agents a small set of tools to search, inspect and manage your library.
 
-> **Status:** early development. Radarr, Sonarr, Lidarr and Prowlarr are supported. Seerr is planned.
+Supports Radarr, Sonarr, Lidarr and Prowlarr. Seerr is planned.
 
 ## How it works
 
