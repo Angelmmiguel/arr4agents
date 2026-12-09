@@ -109,7 +109,7 @@ func (c *Client) Do(ctx context.Context, method, path string, query url.Values, 
 
 	resp, err := c.http.Do(req)
 	if err != nil {
-		return &Error{Message: c.redact(connError(err)).Error()}
+		return &Error{Message: c.redact(ConnError(err)).Error()}
 	}
 	defer func() { _ = resp.Body.Close() }()
 
@@ -133,7 +133,8 @@ func (c *Client) Do(ctx context.Context, method, path string, query url.Values, 
 	return nil
 }
 
-func connError(err error) error {
+// ConnError turns a transport error into a short message for the agent.
+func ConnError(err error) error {
 	var uerr *url.Error
 	if errors.As(err, &uerr) {
 		if uerr.Timeout() {

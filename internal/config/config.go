@@ -29,11 +29,12 @@ const defaultTimeout = 30 * time.Second
 
 // Config is the complete arr4agents configuration.
 type Config struct {
-	Server   Server   `toml:"server"`
-	Radarr   *Service `toml:"radarr"`
-	Sonarr   *Service `toml:"sonarr"`
-	Lidarr   *Service `toml:"lidarr"`
-	Prowlarr *Service `toml:"prowlarr"`
+	Server      Server   `toml:"server"`
+	Radarr      *Service `toml:"radarr"`
+	Sonarr      *Service `toml:"sonarr"`
+	Lidarr      *Service `toml:"lidarr"`
+	Prowlarr    *Service `toml:"prowlarr"`
+	QBittorrent *Service `toml:"qbittorrent"`
 }
 
 // Server configures the MCP server.
@@ -49,10 +50,14 @@ type Server struct {
 	LogLevel string `toml:"log_level"`
 }
 
-// Service configures the connection to one *arr service.
+// Service configures the connection to one service.
 type Service struct {
-	URL      string        `toml:"url"`
-	APIKey   string        `toml:"api_key"`
+	URL    string `toml:"url"`
+	APIKey string `toml:"api_key"`
+	// Username and Password log in to qBittorrent versions without API
+	// keys (before 5.2). Other services don't use them.
+	Username string        `toml:"username"`
+	Password string        `toml:"password"`
 	ReadOnly bool          `toml:"read_only"`
 	Timeout  time.Duration `toml:"timeout"`
 }
@@ -132,10 +137,12 @@ func serviceFromEnv(svc *Service, name string, env func(string) (string, bool)) 
 
 	url, hasURL := get("URL")
 	key, hasKey := get("API_KEY")
+	user, hasUser := get("USERNAME")
+	pass, hasPass := get("PASSWORD")
 	readOnly, hasReadOnly := get("READ_ONLY")
 	timeout, hasTimeout := get("TIMEOUT")
 	if svc == nil {
-		if !hasURL && !hasKey && !hasReadOnly && !hasTimeout {
+		if !hasURL && !hasKey && !hasUser && !hasPass && !hasReadOnly && !hasTimeout {
 			return nil, nil
 		}
 		svc = &Service{}
@@ -146,6 +153,12 @@ func serviceFromEnv(svc *Service, name string, env func(string) (string, bool)) 
 	}
 	if hasKey {
 		svc.APIKey = key
+	}
+	if hasUser {
+		svc.Username = user
+	}
+	if hasPass {
+		svc.Password = pass
 	}
 	if hasReadOnly {
 		v, err := strconv.ParseBool(readOnly)
@@ -204,7 +217,7 @@ func (c *Config) validate() error {
 		errs = append(errs, errors.New("no services configured: add a section like [radarr], or set variables like "+EnvPrefix+"RADARR_URL and "+EnvPrefix+"RADARR_API_KEY"))
 	}
 	for name, svc := range services {
-		if err := svc.validate(); err != nil {
+		if err := svc.validate(name); err != nil {
 			errs = append(errs, fmt.Errorf("%s: %w", name, err))
 		}
 	}
@@ -212,7 +225,7 @@ func (c *Config) validate() error {
 	return errors.Join(errs...)
 }
 
-func (s *Service) validate() error {
+func (s *Service) validate(name string) error {
 	var errs []error
 	u, err := url.Parse(s.URL)
 	switch {
@@ -221,8 +234,24 @@ func (s *Service) validate() error {
 	case err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "":
 		errs = append(errs, fmt.Errorf("url must be an http(s) URL like http://host:port, got %q", s.URL))
 	}
-	if s.APIKey == "" {
-		errs = append(errs, errors.New("api_key is required"))
+	if name == "qbittorrent" {
+		// No credentials is valid: qBittorrent can skip authentication for
+		// clients in a whitelisted subnet.
+		switch {
+		case s.APIKey != "" && s.Username != "":
+			errs = append(errs, errors.New("set api_key or username and password, not both"))
+		case s.Username != "" && s.Password == "":
+			errs = append(errs, errors.New("password is required with username"))
+		case s.Username == "" && s.Password != "":
+			errs = append(errs, errors.New("username is required with password"))
+		}
+	} else {
+		if s.APIKey == "" {
+			errs = append(errs, errors.New("api_key is required"))
+		}
+		if s.Username != "" || s.Password != "" {
+			errs = append(errs, errors.New("username and password are only used by qbittorrent: use api_key"))
+		}
 	}
 	if s.Timeout < 0 {
 		errs = append(errs, errors.New("timeout must be positive"))
@@ -252,6 +281,7 @@ func (c *Config) slots() []slot {
 		{"sonarr", &c.Sonarr},
 		{"lidarr", &c.Lidarr},
 		{"prowlarr", &c.Prowlarr},
+		{"qbittorrent", &c.QBittorrent},
 	}
 }
 

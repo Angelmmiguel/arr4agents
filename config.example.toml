@@ -55,3 +55,16 @@ api_key = "your-prowlarr-api-key"
 # true disables actions that change Prowlarr (grab, enable, sync).
 read_only = false
 timeout = "30s"
+
+[qbittorrent]
+# qBittorrent WebUI URL. The port must match the WebUI port set in
+# qBittorrent: with Docker, map the same port on both sides.
+url = "http://qbittorrent:8080"
+# qBittorrent 5.2 and later: Tools > Options > WebUI > API Key.
+api_key = "your-qbittorrent-api-key"
+# Older versions: the WebUI username and password, instead of api_key.
+# username = "admin"
+# password = "your-webui-password"
+# true disables actions that change qBittorrent (add, stop, start, remove...).
+read_only = false
+timeout = "30s"

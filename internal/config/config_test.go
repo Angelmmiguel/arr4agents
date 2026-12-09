@@ -146,6 +146,21 @@ func TestLoadErrors(t *testing.T) {
 			want: []string{"server.transport must be", "url must be an http(s) URL"},
 		},
 		{
+			name: "username on an arr service",
+			file: "[server]\ntransport = \"stdio\"\n[radarr]\nurl = \"http://r\"\napi_key = \"k\"\nusername = \"admin\"\n",
+			want: []string{"radarr: username and password are only used by qbittorrent"},
+		},
+		{
+			name: "qbittorrent key and username",
+			file: "[server]\ntransport = \"stdio\"\n[qbittorrent]\nurl = \"http://q\"\napi_key = \"k\"\nusername = \"admin\"\npassword = \"p\"\n",
+			want: []string{"qbittorrent: set api_key or username and password, not both"},
+		},
+		{
+			name: "qbittorrent username without password",
+			file: "[server]\ntransport = \"stdio\"\n[qbittorrent]\nurl = \"http://q\"\nusername = \"admin\"\n",
+			want: []string{"qbittorrent: password is required with username"},
+		},
+		{
 			name: "bad env bool",
 			file: "[server]\ntransport = \"stdio\"\n",
 			env:  map[string]string{"ARR4AGENTS_RADARR_READ_ONLY": "maybe"},
@@ -193,7 +208,7 @@ func TestRequiredFileMissing(t *testing.T) {
 
 func TestEveryServiceFromEnv(t *testing.T) {
 	env := map[string]string{"ARR4AGENTS_SERVER_TRANSPORT": "stdio"}
-	for _, name := range []string{"RADARR", "SONARR", "LIDARR", "PROWLARR"} {
+	for _, name := range []string{"RADARR", "SONARR", "LIDARR", "PROWLARR", "QBITTORRENT"} {
 		env["ARR4AGENTS_"+name+"_URL"] = "http://" + strings.ToLower(name)
 		env["ARR4AGENTS_"+name+"_API_KEY"] = "key"
 	}
@@ -201,10 +216,32 @@ func TestEveryServiceFromEnv(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := len(cfg.Services()); got != 4 {
+	if got := len(cfg.Services()); got != 5 {
 		t.Errorf("services = %v", cfg.Services())
 	}
 	if cfg.Sonarr == nil || cfg.Sonarr.URL != "http://sonarr" || cfg.Sonarr.Timeout != defaultTimeout {
 		t.Errorf("sonarr = %+v", cfg.Sonarr)
+	}
+}
+
+func TestQBittorrentCredentials(t *testing.T) {
+	// Username and password from the environment.
+	cfg, err := Load("", false, envMap(map[string]string{
+		"ARR4AGENTS_SERVER_TRANSPORT":      "stdio",
+		"ARR4AGENTS_QBITTORRENT_URL":       "http://qbittorrent:8080/",
+		"ARR4AGENTS_QBITTORRENT_USERNAME":  "admin",
+		"ARR4AGENTS_QBITTORRENT_PASSWORD":  "secret",
+		"ARR4AGENTS_QBITTORRENT_READ_ONLY": "true",
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if q := cfg.QBittorrent; q == nil || q.URL != "http://qbittorrent:8080" || q.Username != "admin" || q.Password != "secret" || !q.ReadOnly {
+		t.Errorf("qbittorrent = %+v", cfg.QBittorrent)
+	}
+
+	// No credentials: qBittorrent may skip authentication for this client.
+	if _, err := Load(writeFile(t, "[server]\ntransport = \"stdio\"\n[qbittorrent]\nurl = \"http://q\"\n"), true, envMap(nil)); err != nil {
+		t.Errorf("no credentials: %v", err)
 	}
 }

@@ -10,7 +10,7 @@ summary: Find out why episodes are not downloading and fix it
    - A few episodes: `do sonarr search {"episode_ids": [<ids>]}`.
    - Whole seasons: `do sonarr search {"id": <id>, "seasons": [<n>]}`. Season searches look for season packs first.
    Wait a minute and check `query sonarr queue`.
-4. Still nothing in the queue: no release matched the quality profile, or the indexers failed. `query sonarr status` shows health warnings (indexers, download clients, disk space). If Prowlarr is configured, `query prowlarr indexers` shows failing indexers. Report them to the user.
+4. Still nothing in the queue: no release matched the quality profile, or the indexers failed. `query sonarr status` shows health warnings (indexers, download clients, disk space). If Prowlarr is configured, `query prowlarr indexers` shows failing indexers. If qBittorrent is configured, its `stuck-downloads` guide finds torrents that are stuck. Report them to the user.
 5. Queue items with `health: warning` or `error` often need the user to act in the download client or Sonarr UI (e.g. import failed). Report the `messages` as they are.
 
 Episodes that have not aired yet are not missing: check `air_date`, or `query sonarr calendar` for upcoming episodes.

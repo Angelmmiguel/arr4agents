@@ -2,7 +2,7 @@
 
 ## Goals
 
-- Let a personal agent manage a self-hosted *arr stack (Radarr, Sonarr, Lidarr, Seerr, Prowlarr, and more in the future) through MCP.
+- Let a personal agent manage a self-hosted *arr stack (Radarr, Sonarr, Lidarr, Seerr, Prowlarr, torrent clients like qBittorrent, and more in the future) through MCP.
 - Keep the agent's context small: a fixed set of 3 tools, no matter how many services or actions exist. The agent discovers the rest step by step.
 - One static Go binary, one TOML file, one minimal container.
 
@@ -158,7 +158,7 @@ The upstream APIs return large objects (a single Radarr movie is several KB). Ev
 
 ## Services
 
-Radarr, Sonarr, Lidarr and Prowlarr are implemented. Seerr is planned, and its action names are a proposal.
+Radarr, Sonarr, Lidarr, Prowlarr and qBittorrent are implemented. Seerr is planned, and its action names are a proposal.
 
 | Service | `query` | `do` |
 |---------|---------|------|
@@ -167,6 +167,7 @@ Radarr, Sonarr, Lidarr and Prowlarr are implemented. Seerr is planned, and its a
 | Lidarr | `status`, `lookup`, `library`, `artist`, `albums`, `wanted`, `queue`, `calendar`, `options` | `add`, `remove`, `search`, `monitor` |
 | Seerr | `status`, `search`, `requests`, `request` | `request`, `approve`, `decline` |
 | Prowlarr | `status`, `indexers`, `stats`, `test`, `applications`, `search` | `grab`, `enable`, `sync` |
+| qBittorrent | `status`, `torrents`, `torrent`, `files`, `categories`, `log` | `add`, `stop`, `start`, `remove`, `recheck`, `reannounce`, `category`, `tags`, `file_priority`, `speed_limits` |
 
 - `status` returns version and health warnings for every service.
 - `options` returns the quality profiles, root folders and tags needed by `add` (Radarr, Sonarr, Lidarr).
@@ -174,8 +175,9 @@ Radarr, Sonarr, Lidarr and Prowlarr are implemented. Seerr is planned, and its a
 - Sonarr `search` and `monitor` act on a whole series, some `seasons`, or some `episode_ids`. `wanted` lists aired episodes that are monitored but missing, across all series.
 - Lidarr manages music by artist. Artists are identified by their MusicBrainz id (`mbid`). `search` and `monitor` act on an artist or some `album_ids`.
 - Prowlarr manages indexers instead of a library. Its `search` queries the indexers directly and `grab` sends a release to the download client. `test` only checks indexers, so it is a `query`.
+- qBittorrent is the download client, not an *arr app. Torrents are identified by their info hash. Its states are simplified (`downloading`, `stalled`, `seeding`, `completed`, `stopped`, `error`...), and its `log` explains errors the torrent list doesn't. Endpoints renamed in qBittorrent 5.0 (`stop`/`start`, formerly `pause`/`resume`) fall back to the old names. Tracker URLs are shown without their path, which holds the passkey of private trackers.
 
-Upstream APIs: Radarr and Sonarr `/api/v3`, Lidarr and Prowlarr `/api/v1`, Seerr `/api/v1`. All authenticate with the `X-Api-Key` header.
+Upstream APIs: Radarr and Sonarr `/api/v3`, Lidarr and Prowlarr `/api/v1`, Seerr `/api/v1`. All authenticate with the `X-Api-Key` header. qBittorrent uses `/api/v2` with form-encoded requests, and authenticates with an API key as a bearer token (5.2+), or a username and password that open a cookie session, renewed when it expires. Without credentials, it relies on qBittorrent skipping authentication for whitelisted subnets.
 
 ## Configuration
 
@@ -210,11 +212,15 @@ api_key = "..."
 url = "http://prowlarr:9696"
 api_key = "..."
 read_only = true
+
+[qbittorrent]
+url = "http://qbittorrent:8080"
+api_key = "..."            # 5.2+. Older versions: username and password instead
 ```
 
 Every value can be overridden by an environment variable: `ARR4AGENTS_<SECTION>_<KEY>`, e.g. `ARR4AGENTS_RADARR_API_KEY`. A service can be configured only through env vars (`ARR4AGENTS_RADARR_URL` + `ARR4AGENTS_RADARR_API_KEY`).
 
-Config is validated at startup: URLs parse, API keys are present, and `auth_token` is set when using HTTP with any writable service. Failures stop the server with a clear message.
+Config is validated at startup: URLs parse, API keys are present (qBittorrent: an API key or a username and password, or none), and `auth_token` is set when using HTTP with any writable service. Failures stop the server with a clear message.
 
 At startup the server checks each service with its status endpoint and logs a warning for those that are unreachable, but still starts. The service stays listed, and its calls return the connection error.
 
@@ -225,7 +231,7 @@ At startup the server checks each service with its status endpoint and logs a wa
 
 ## Upstream HTTP client
 
-One shared client in `internal/arr`, used by all services:
+One shared client in `internal/arr`, used by the *arr services. qBittorrent has its own small client in its package, since its API differs (form-encoded requests, text responses, cookie sessions), and reuses the error type and limits:
 
 - Base URL + API path, `X-Api-Key` header, `User-Agent: arr4agents/<version>`.
 - Timeouts per request (default 30s) and a response size limit.
@@ -244,6 +250,7 @@ internal/sonarr/      client, projections, actions
 internal/lidarr/      client, projections, actions
 internal/seerr/
 internal/prowlarr/    client, projections, actions
+internal/qbittorrent/ client, projections, actions
 guides/               embedded Markdown guides (per service + common/)
 config.example.toml
 Dockerfile

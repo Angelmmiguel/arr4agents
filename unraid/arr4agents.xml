@@ -9,7 +9,7 @@
   <Privileged>false</Privileged>
   <Support>https://github.com/Angelmmiguel/arr4agents/issues</Support>
   <Project>https://github.com/Angelmmiguel/arr4agents</Project>
-  <Overview>The *arr stack for agents. An MCP server that lets your AI agents search, inspect and manage your media library in Radarr, Sonarr, Lidarr and Prowlarr.&#xD;
+  <Overview>The *arr stack for agents. An MCP server that lets your AI agents search, inspect and manage your media library in Radarr, Sonarr, Lidarr, Prowlarr and qBittorrent.&#xD;
 &#xD;
 Agents connect to http://[IP]:[PORT:8080]/mcp with the header "Authorization: Bearer [auth token]". Set a service to read-only to only let agents look at it. When every service is read-only, the auth token is optional.&#xD;
 &#xD;
@@ -39,6 +39,11 @@ Configure it with the variables below, or with /config/config.toml (see config.e
   <Config Name="Prowlarr URL" Target="ARR4AGENTS_PROWLARR_URL" Default="" Mode="" Description="Prowlarr URL, e.g. http://192.168.1.10:9696. Include the URL base if you set one. Leave empty to disable Prowlarr." Type="Variable" Display="always" Required="false" Mask="false"/>
   <Config Name="Prowlarr API key" Target="ARR4AGENTS_PROWLARR_API_KEY" Default="" Mode="" Description="In Prowlarr: Settings &gt; General &gt; Security &gt; API Key." Type="Variable" Display="always" Required="false" Mask="true"/>
   <Config Name="Prowlarr read-only" Target="ARR4AGENTS_PROWLARR_READ_ONLY" Default="false|true" Mode="" Description="true lets agents only look at Prowlarr: grab, enable and sync are disabled." Type="Variable" Display="always" Required="false" Mask="false">false</Config>
+  <Config Name="qBittorrent URL" Target="ARR4AGENTS_QBITTORRENT_URL" Default="" Mode="" Description="qBittorrent WebUI URL, e.g. http://192.168.1.10:8080. The port must match the WebUI port set in qBittorrent. Leave empty to disable qBittorrent." Type="Variable" Display="always" Required="false" Mask="false"/>
+  <Config Name="qBittorrent API key" Target="ARR4AGENTS_QBITTORRENT_API_KEY" Default="" Mode="" Description="qBittorrent 5.2 and later: Tools &gt; Options &gt; WebUI &gt; API Key. Older versions: leave empty and set the username and password." Type="Variable" Display="always" Required="false" Mask="true"/>
+  <Config Name="qBittorrent username" Target="ARR4AGENTS_QBITTORRENT_USERNAME" Default="" Mode="" Description="qBittorrent WebUI username, only for versions before 5.2 without an API key." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="qBittorrent password" Target="ARR4AGENTS_QBITTORRENT_PASSWORD" Default="" Mode="" Description="qBittorrent WebUI password, with the username." Type="Variable" Display="advanced" Required="false" Mask="true"/>
+  <Config Name="qBittorrent read-only" Target="ARR4AGENTS_QBITTORRENT_READ_ONLY" Default="false|true" Mode="" Description="true lets agents only look at qBittorrent: adding, stopping, removing and changing torrents are disabled." Type="Variable" Display="always" Required="false" Mask="false">false</Config>
   <Config Name="Config folder" Target="/config" Default="/mnt/user/appdata/arr4agents" Mode="rw" Description="Optional. Place a config.toml here instead of using variables." Type="Path" Display="advanced" Required="false" Mask="false">/mnt/user/appdata/arr4agents</Config>
   <Config Name="Log level" Target="ARR4AGENTS_SERVER_LOG_LEVEL" Default="info|debug|warn|error" Mode="" Description="Log verbosity." Type="Variable" Display="advanced" Required="false" Mask="false">info</Config>
 </Container>
