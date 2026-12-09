@@ -8,7 +8,7 @@ The *arr stack for agents: an MCP server to manage your self-hosted media stack 
 
 arr4agents is a single Go binary configured with one TOML file. It talks to your *arr services through their APIs and gives agents a small set of tools to search, inspect and manage your library.
 
-Supports Radarr, Sonarr, Lidarr and Prowlarr. Seerr is planned.
+Supports Radarr, Sonarr, Lidarr, Prowlarr and qBittorrent. Seerr is planned.
 
 ## How it works
 
@@ -32,6 +32,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
 | [Sonarr](docs/sonarr.md) | `status`, `lookup`, `library`, `series`, `episodes`, `wanted`, `queue`, `calendar`, `options` | `add`, `remove`, `search`, `monitor` | `add-series`, `missing-episodes`, `remove-series` |
 | [Lidarr](docs/lidarr.md) | `status`, `lookup`, `library`, `artist`, `albums`, `wanted`, `queue`, `calendar`, `options` | `add`, `remove`, `search`, `monitor` | `add-music`, `missing-albums`, `remove-artist` |
 | [Prowlarr](docs/prowlarr.md) | `status`, `indexers`, `stats`, `test`, `applications`, `search` | `grab`, `enable`, `sync` | `manual-search`, `indexer-problems` |
+| [qBittorrent](docs/qbittorrent.md) | `status`, `torrents`, `torrent`, `files`, `categories`, `log` | `add`, `stop`, `start`, `remove`, `recheck`, `reannounce`, `category`, `tags`, `file_priority`, `speed_limits` | `stuck-downloads`, `clean-up` |
 
 Configure only the services you use. Each service's docs cover its setup, every action and its arguments, examples and troubleshooting.
 
@@ -108,10 +109,12 @@ Every setting can also be an environment variable, `ARR4AGENTS_<SECTION>_<KEY>`,
 | `ARR4AGENTS_SERVER_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error` |
 | `ARR4AGENTS_<SERVICE>_URL` | | Service URL, `http://` or `https://`, including the URL base if you use one |
 | `ARR4AGENTS_<SERVICE>_API_KEY` | | Service API key, from Settings > General |
+| `ARR4AGENTS_QBITTORRENT_USERNAME` | | qBittorrent WebUI username, for versions before 5.2 without API keys |
+| `ARR4AGENTS_QBITTORRENT_PASSWORD` | | qBittorrent WebUI password, with the username |
 | `ARR4AGENTS_<SERVICE>_READ_ONLY` | `false` | Disable the actions that change the service |
 | `ARR4AGENTS_<SERVICE>_TIMEOUT` | `30s` | Timeout of each request to the service |
 
-`<SERVICE>` is `RADARR`, `SONARR`, `LIDARR` or `PROWLARR`. A service is enabled when any of its variables is set.
+`<SERVICE>` is `RADARR`, `SONARR`, `LIDARR`, `PROWLARR` or `QBITTORRENT`. A service is enabled when any of its variables is set.
 
 Plain `http://` URLs are fine for services on your local network, which is how most *arr stacks run.
 
